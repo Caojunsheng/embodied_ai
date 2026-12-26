@@ -33,6 +33,7 @@ for i, folder in enumerate(lessons, 1):
         subprocess.run(['node', folder / 'demo.mjs'], check=True)
         subprocess.run(['node', 'blocklab/test_provider.mjs'], check=True)
         subprocess.run(['node', 'blocklab/test_studio.mjs'], check=True)
+        subprocess.run(['node', 'blocklab/test_arm.mjs'], check=True)
     else:
         subprocess.run([sys.executable, folder / 'demo.py'], check=True)
 print('All lesson checks passed.')

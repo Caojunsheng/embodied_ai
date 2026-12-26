@@ -12,7 +12,9 @@ flowchart TB
     V --> J[Three.js 运动展示]
     J --> C[Cannon ES 释放与位置检查]
     H[精细套件或模型图纸] --> E[展开阵列与检查几何边界]
-    E --> L[实例化展示与分组装配]
+    E --> B1[切砖、分组排序及抓取姿态]
+    B1 --> B2[逆运动学与八段取放轨迹]
+    B2 --> L[同工作台逐件夹持和定位固定]
     E --> X[GLB 模型和 JSON 图纸]
   end
   subgraph B[MuJoCo 实验室]

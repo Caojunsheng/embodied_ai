@@ -10,6 +10,11 @@
 
 ## 积木实验室
 
+- [机械臂工作台](../blocklab/README.md) · [装配回放](../blocklab/evidence/arm-windmill.mp4) · [风车原始图纸](../blocklab/windmill.json) · [动作表](../blocklab/evidence/motions.json) · [GLB](../blocklab/evidence/arm-windmill.glb)
+- [城楼搭建](../blocklab/evidence/arm-castle.png) · [手机界面](../blocklab/evidence/arm-mobile.png) · [装配编译器](../blocklab/assembly.mjs) · [执行器](../blocklab/studio/viewer.mjs) · [路径测试](../blocklab/test_arm.mjs)
+
+下列金门大桥的第一版图纸和截图用于对比切砖前后的件数。
+
 - [金门大桥装配课](../blocklab/studio/README.md) · [GLB 模型](../blocklab/studio/golden-gate.glb) · [可导入图纸](../blocklab/studio/golden-gate.json)
 - [全景](../blocklab/studio/golden-gate.png) · [特写](../blocklab/studio/tower.png) · [分组拆解](../blocklab/studio/disassembled.png) · [手机界面](../blocklab/studio/bridge-mobile.png) · [灯塔](../blocklab/studio/lighthouse.png)
 - [双塔城堡截图](../blocklab/castle.png) · [古代城楼截图](../blocklab/gate.png) · [DeepSeek 断网与手动导入示例](../blocklab/deepseek.png)

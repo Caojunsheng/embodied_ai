@@ -5,7 +5,21 @@ roof.moveTo(-0.5, -0.5)
 roof.lineTo(0.5, -0.5)
 roof.lineTo(0, 0.5)
 roof.closePath()
+const arch = new T.Shape()
+arch.moveTo(-0.5, -0.5)
+arch.lineTo(-0.33, -0.5)
+arch.absarc(0, -0.09, 0.33, Math.PI, 0, true)
+arch.lineTo(0.33, -0.5)
+arch.lineTo(0.5, -0.5)
+arch.lineTo(0.5, 0.5)
+arch.lineTo(-0.5, 0.5)
+arch.closePath()
 export const shapes = {
+  arch: new T.ExtrudeGeometry(arch, { depth: 1, bevelEnabled: false, curveSegments: 20 }).translate(
+    0,
+    0,
+    -0.5
+  ),
   box: new T.BoxGeometry(),
   cyl: new T.CylinderGeometry(0.5, 0.5, 1, 32),
   rod: new T.CylinderGeometry(0.5, 0.5, 1, 10),
@@ -42,7 +56,12 @@ export function glb({ name, groups, parts }) {
   const add = (array, bounds = {}) => {
     chunks.push(array)
     const bufferView =
-      doc.bufferViews.push({ buffer: 0, target: 34962, byteOffset: size.byteLength, byteLength: array.byteLength }) - 1
+      doc.bufferViews.push({
+        buffer: 0,
+        target: 34962,
+        byteOffset: size.byteLength,
+        byteLength: array.byteLength
+      }) - 1
     size.byteLength += array.byteLength
     return (
       doc.accessors.push({

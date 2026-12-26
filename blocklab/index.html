@@ -1,32 +1,790 @@
-<!doctype html><html lang=zh><meta charset=utf-8><meta name=viewport content="width=device-width,initial-scale=1"><title>Blocklab · 积木实验室</title>
-<style>
-*{box-sizing:border-box}body{margin:0;background:#e8eeef;color:#163435;font:14px system-ui}body,main{height:100dvh}body{display:flex}main{position:relative;flex:1;min-width:0}aside{width:356px;background:#fcfdfc;padding:28px;overflow:auto}h1{font-size:22px;margin:6px 0 28px}b,small{letter-spacing:2px;color:#148072}button,textarea,select{font:inherit;color:inherit;border:1px solid #d9e2df;border-radius:10px;background:white;padding:10px;cursor:pointer}button:hover,.active{background:#dff4eb;border-color:#21937e}textarea{width:100%;height:76px;resize:none;margin:12px 0 6px}#choices,nav{display:grid;grid-template-columns:1fr 1fr;gap:7px}#go{background:#11695f;color:white;width:100%;margin:14px 0}#log{line-height:2.1}header,footer{position:absolute;left:5%;pointer-events:none}header{top:5%;font-size:18px}footer{bottom:4%;color:#526e70}progress{width:100%;accent-color:#148072}canvas{display:block}p{color:#506569}#msg{min-height:22px} @media(max-width:740px){body{flex-direction:column}aside{width:100%;height:46%;padding:15px}h1{display:none}#choices{grid-template-columns:repeat(4,1fr)}button{padding:7px}footer{font-size:11px}}
-a{color:#117467;text-decoration:none}#engine{width:100%;margin-bottom:6px}#engineNote,#via{font-size:12px;color:#467069;line-height:1.6}#extra{padding:10px;border-radius:10px;background:#edf4f4;margin:7px 0;font-size:12px}#extra button{font-size:12px;padding:5px}#oneKey{width:100%;padding:9px;border:1px solid #aed0c7;border-radius:6px}#copyArea{height:128px}#choices{grid-template-columns:repeat(3,1fr);gap:5px}#choices button{padding:7px 3px}#msg{overflow-wrap:anywhere}h1{margin-bottom:16px}textarea{margin-top:7px;cursor:text}button:disabled{opacity:.5}#extra p{margin:0 0 5px}#go{margin-top:10px}
-#precision{display:flex;align-items:center;justify-content:space-between;gap:6px;padding:12px;border:1px solid #c8dfda;background:#edf7f4;border-radius:12px;font-weight:600;margin:12px 0}
-#precision:hover{border-color:#21937e}#precision span{font-size:12px;font-weight:500;color:#416b6c}
-#precision strong{color:#d14d27}.dock{font-size:13px;letter-spacing:0;display:block;margin-top:7px;color:#446461}
-@media(max-width:740px){main{height:54%;flex:0 0 54%}#precision{margin:6px 0}header{font-size:15px}}
-</style>
-<script type=importmap>{"imports":{"three":"/three"}}</script>
-<main><header><b>BL / 01</b>　机械臂工作台<small class="dock">11 × 9 格　·　左侧按需供料</small></header><footer>拖动旋转 · 滚轮缩放　 <button style="pointer-events:auto" id=view>复位视角</button></footer></main>
-<aside><small>BLOCKLAB　/　3D</small>　 <a href="/lab/">七轴机械臂实验室 ↗</a><h1>积木实验室</h1>
-<a href="/studio/" id="precision"><strong>精细装配</strong><span>金门大桥 · 8,037 件</span> ↗</a>
-<p>快捷示例 · 本地运行</p><div id=choices></div>
-<p style="margin-bottom:6px">自定义造型</p>
-<select id="engine" aria-label="选择规划方式"><option value="local">本地规则 · 免费</option><option value="deepseek">DeepSeek · 自然语言规划</option><option value="openai" hidden>GPT · 自然语言规划</option></select>
-<div id="engineNote">按示例名称匹配，也可逐层输入或粘贴坐标。</div>
-<textarea id=promptBox maxlength="800" placeholder="试试“建一座双塔城楼”或“两根六棱柱，横梁，三个圆锥”"></textarea>
-<div id="extra" hidden>
-<p id="net" role="status"></p>
-<input type="password" id="oneKey" autocomplete="off" spellcheck="false" hidden placeholder="仅供本次调用的 DeepSeek API Key">
-<button id="check">重新检查</button> <button id="copy">复制规划提示词</button> <button id="paste">导入方案</button>
-<textarea hidden id="copyArea" placeholder="粘贴模型返回的 JSON"></textarea>
-<button hidden id="importPlan">校验并搭建</button>
-</div>
-<details><summary style="cursor:pointer;margin-top:10px">12 种积木 · 点击逐层添加</summary>
-<div id=palette style="display:grid;grid-template-columns:repeat(3,1fr);gap:3px"></div>
-<p>从下往上，每层用逗号隔开。同层加数量，如“三个方块”。也可粘贴坐标数组。</p></details>
-<button id=go>▶　开始搭建</button><nav><button id=pause>暂停</button><button id=reset>重置</button></nav>
-<p>执行速度　<select id=speed><option>1</option><option>2</option><option>4</option></select> ×</p>
-<progress id=bar value=0></progress><div id="via"></div><p id=msg></p><div id=log></div></aside>
-<script type=module src="/app.mjs"></script></html>
+<!doctype html>
+<html lang="zh-CN">
+  <head>
+    <meta charset="utf-8" />
+    <meta name="viewport" content="width=device-width,initial-scale=1" />
+    <link rel="icon" href="data:," />
+    <title>Blocklab · 机械臂积木实验室</title>
+    <script type="importmap">
+      { "imports": { "three": "/three" } }
+    </script>
+    <style>
+      :root {
+        --ink: #18373d;
+        --soft: #567278;
+        --teal: #096b60;
+        --wash: #e5f4ef;
+        --line: #dce6e6;
+        --red: #e85a30;
+      }
+      * {
+        box-sizing: border-box;
+      }
+      body {
+        margin: 0;
+        display: grid;
+        grid-template-columns: minmax(0, 1fr) clamp(348px, 27vw, 405px);
+        grid-template-rows: 64px minmax(0, 1fr);
+        height: 100dvh;
+        color: var(--ink);
+        font:
+          14px/1.5 system-ui,
+          'Noto Sans CJK SC',
+          sans-serif;
+      }
+      header,
+      .row,
+      .between,
+      nav,
+      .brand,
+      .segment,
+      .actions {
+        display: flex;
+        align-items: center;
+        gap: 10px;
+      }
+      header {
+        grid-column: 1/-1;
+        border-bottom: 1px solid var(--line);
+        padding: 0 26px;
+        gap: 20px;
+      }
+      .brand {
+        font-size: 18px;
+        letter-spacing: -0.65px;
+        font-weight: 750;
+      }
+      .brand span {
+        font-size: 16px;
+        font-weight: 650;
+        letter-spacing: 0.6px;
+      }
+      a,
+      button,
+      select,
+      input,
+      textarea {
+        font: inherit;
+        color: inherit;
+      }
+      button,
+      select,
+      a,
+      textarea,
+      input[type='password'] {
+        border: 1px solid var(--line);
+        background: white;
+        padding: 8px 11px;
+        border-radius: 9px;
+      }
+      button,
+      select,
+      summary,
+      input[type='range'],
+      a {
+        cursor: pointer;
+      }
+      a {
+        text-decoration: none;
+        font-size: 13px;
+        border-color: transparent;
+        color: var(--soft);
+      }
+      button:hover,
+      select:hover,
+      a:hover {
+        border-color: #7fb3ac;
+        background: #f0f7f5;
+      }
+      button:disabled {
+        opacity: 0.48;
+        cursor: default;
+      }
+      button:focus-visible,
+      input:focus-visible,
+      textarea:focus-visible,
+      select:focus-visible {
+        outline: 2px solid #2f9488;
+      }
+      .spacer {
+        flex: 1;
+      }
+      .between {
+        justify-content: space-between;
+      }
+      .accent {
+        background: var(--teal);
+        color: white;
+        font-weight: 600;
+        border-color: transparent;
+      }
+      .accent:hover {
+        background: #105349;
+      }
+      header button {
+        font-size: 13px;
+      }
+      main {
+        min-height: 0;
+        min-width: 0;
+        position: relative;
+        overflow: hidden;
+        background: radial-gradient(ellipse at 55% 42%, #fafdfc, #e8f0f2 66%, #dfe9eb);
+      }
+      #stage {
+        position: absolute;
+        inset: 0;
+      }
+      canvas {
+        display: block;
+        width: 100%;
+        height: 100%;
+        cursor: grab;
+      }
+      canvas:active {
+        cursor: grabbing;
+      }
+      .caption {
+        position: absolute;
+        top: 24px;
+        left: 28px;
+        pointer-events: none;
+        max-width: 54%;
+      }
+      .kicker {
+        font-size: 11px;
+        letter-spacing: 2.4px;
+        font-weight: 700;
+        color: var(--teal);
+      }
+      .kicker:before {
+        content: '';
+        display: inline-block;
+        width: 18px;
+        height: 3px;
+        background: var(--red);
+        vertical-align: middle;
+        margin-right: 9px;
+      }
+      h1 {
+        font-size: clamp(21px, 2.25vw, 36px);
+        letter-spacing: 1px;
+        margin: 4px 0;
+        line-height: 1.4;
+        text-overflow: ellipsis;
+        white-space: nowrap;
+        overflow: hidden;
+      }
+      #meta {
+        font-size: 13px;
+        color: var(--soft);
+        font-weight: 500;
+      }
+      nav,
+      .deck,
+      #partInfo,
+      .tools {
+        background: #fffffff5;
+        box-shadow:
+          0 2px 4px #18343407,
+          0 6px 18px #17343b08;
+        border-radius: 12px;
+      }
+      nav {
+        position: absolute;
+        right: 23px;
+        top: 24px;
+        gap: 3px;
+        padding: 4px;
+      }
+      nav button,
+      .segment button,
+      .tools button {
+        background: none;
+        border: none;
+        padding: 7px 10px;
+        font-size: 13px;
+        border-radius: 8px;
+        white-space: nowrap;
+        color: var(--soft);
+      }
+      button.active {
+        color: var(--teal);
+        background: var(--wash);
+        font-weight: 600;
+      }
+      .tools {
+        position: absolute;
+        top: 43%;
+        right: 23px;
+        padding: 4px;
+        display: grid;
+        gap: 4px;
+      }
+      .tools button {
+        font-size: 20px;
+        padding: 1px 8px;
+      }
+      #partInfo {
+        position: absolute;
+        left: 4%;
+        bottom: 151px;
+        padding: 10px;
+        max-width: 91%;
+        font-size: 12px;
+        overflow-wrap: anywhere;
+      }
+      #partInfo button {
+        padding: 2px 7px;
+        margin-left: 8px;
+      }
+      .deck {
+        position: absolute;
+        bottom: 19px;
+        left: 50%;
+        transform: translateX(-50%);
+        width: min(93%, 785px);
+        padding: 14px 19px 13px;
+        border-radius: 17px;
+      }
+      #msg {
+        font-size: 14px;
+        font-weight: 650;
+        white-space: nowrap;
+        overflow: hidden;
+        text-overflow: ellipsis;
+      }
+      #count {
+        white-space: nowrap;
+        font:
+          600 13px ui-monospace,
+          monospace;
+        color: var(--teal);
+      }
+      #seek {
+        display: block;
+        width: 100%;
+        margin: 8px 0;
+        height: 14px;
+        accent-color: var(--teal);
+      }
+      .actions {
+        gap: 5px;
+      }
+      .actions button {
+        border: none;
+        padding: 6px 10px;
+        font-size: 13px;
+        background: transparent;
+        white-space: nowrap;
+      }
+      .actions button:hover {
+        background: var(--wash);
+      }
+      .actions #pause {
+        background: var(--teal);
+        color: white;
+        min-width: 82px;
+      }
+      .actions select {
+        font-size: 13px;
+        padding: 5px 8px;
+      }
+      #help {
+        margin-left: 7px;
+        font-size: 11px;
+        color: var(--soft);
+      }
+      aside {
+        min-height: 0;
+        overflow: auto;
+        scrollbar-width: thin;
+        border-left: 1px solid var(--line);
+        padding: 20px 23px 26px;
+      }
+      h2 {
+        font-size: 16px;
+        line-height: 1.6;
+        margin: 0;
+        letter-spacing: 0.2px;
+      }
+      section {
+        margin-bottom: 17px;
+        border-bottom: 1px solid var(--line);
+        padding-bottom: 16px;
+      }
+      #engine {
+        font-size: 13px;
+        font-weight: 600;
+        color: var(--teal);
+        padding: 5px 7px;
+      }
+      textarea {
+        width: 100%;
+        display: block;
+        margin: 12px 0 8px;
+        resize: vertical;
+        min-height: 72px;
+        height: 89px;
+        line-height: 1.65;
+        background: #fafcfc;
+      }
+      textarea::placeholder {
+        color: #7e9198;
+      }
+      p,
+      small,
+      .note,
+      summary {
+        font-size: 12px;
+        color: var(--soft);
+        margin: 0;
+        line-height: 1.65;
+      }
+      #net,
+      .ok {
+        color: var(--teal);
+      }
+      #net:before {
+        content: '● ';
+        font-size: 10px;
+      }
+      #oneKey {
+        width: 100%;
+        padding: 8px;
+        margin: 6px 0;
+        font-size: 12px;
+      }
+      #check,
+      #copy,
+      #paste,
+      #reload,
+      #route,
+      #importPlan {
+        font-size: 12px;
+        padding: 3px 8px;
+      }
+      #extra {
+        margin-bottom: 8px;
+      }
+      .segment {
+        display: flex;
+        gap: 3px;
+        padding: 3px;
+        background: #edf3f3;
+        border-radius: 10px;
+        flex: 1;
+      }
+      .segment button {
+        flex: 1;
+        padding: 5px 6px;
+        font-size: 13px;
+      }
+      .segment .active {
+        background: #fff;
+        box-shadow: 0 1px 4px #07342f1c;
+      }
+      #densityRow {
+        margin-top: 11px;
+        gap: 17px;
+        font-size: 13px;
+        color: var(--soft);
+      }
+      #go {
+        width: 100%;
+        margin-top: 11px;
+        padding: 10px;
+      }
+      #feedback {
+        color: #a33917;
+        background: #fff2e9;
+        border-radius: 8px;
+        padding: 8px;
+        font-size: 13px;
+        margin-top: 8px;
+        overflow-wrap: anywhere;
+      }
+      #quick,
+      #choices,
+      #palette {
+        display: grid;
+        grid-template-columns: repeat(2, minmax(0, 1fr));
+        gap: 6px;
+        margin: 11px 0 8px;
+      }
+      #quick button,
+      #choices button,
+      #palette button {
+        padding: 7px 5px;
+        font-size: 13px;
+      }
+      #quick button:last-child {
+        grid-column: 1/-1;
+      }
+      #quick button.active {
+        border-color: #94cabe;
+      }
+      #choices,
+      #palette {
+        grid-template-columns: repeat(3, minmax(0, 1fr));
+      }
+      #choices button,
+      #palette button {
+        font-size: 12px;
+      }
+      #via {
+        margin: 5px 0;
+        overflow-wrap: anywhere;
+      }
+      #log {
+        margin: 8px -6px;
+        max-height: 310px;
+        overflow: auto;
+        scrollbar-width: thin;
+      }
+      #log button {
+        display: flex;
+        align-items: center;
+        width: 100%;
+        text-align: left;
+        gap: 9px;
+        padding: 8px 8px;
+        background: transparent;
+        border: none;
+        font-size: 13px;
+      }
+      #log button:hover,
+      #log button.active {
+        background: #eaf5f2;
+      }
+      #log button span {
+        min-width: 0;
+        overflow: hidden;
+        text-overflow: ellipsis;
+        white-space: nowrap;
+      }
+      #log b,
+      #log em {
+        font:
+          12px ui-monospace,
+          monospace;
+        color: #688287;
+      }
+      #log em {
+        margin-left: auto;
+      }
+      #log .done b {
+        color: var(--teal);
+      }
+      #log i {
+        display: block;
+        height: 9px;
+        width: 9px;
+        border-radius: 3px;
+        border: 1px solid #1232;
+      }
+      #log > div {
+        font-size: 13px;
+        padding: 4px 8px;
+      }
+      details {
+        margin-top: 9px;
+      }
+      #classic {
+        margin-top: 11px;
+      }
+      summary:hover {
+        color: var(--teal);
+      }
+      #fail {
+        position: absolute;
+        left: 10%;
+        top: 45%;
+        width: 80%;
+        text-align: center;
+      }
+      [hidden] {
+        display: none !important;
+      }
+      @media (max-width: 1080px) {
+        #help {
+          display: none;
+        }
+        .caption {
+          left: 18px;
+        }
+        .tools {
+          right: 10px;
+        }
+        nav {
+          right: 12px;
+        }
+        nav button {
+          padding: 6px;
+        }
+        .caption {
+          max-width: 49%;
+        }
+        header {
+          padding: 0 16px;
+          gap: 9px;
+        }
+      }
+      @media (max-width: 850px) {
+        body {
+          display: block;
+          height: auto;
+        }
+        header {
+          height: 52px;
+          padding: 0 10px;
+          gap: 4px;
+        }
+        .brand {
+          font-size: 15px;
+        }
+        .brand span {
+          display: none;
+        }
+        .brand svg {
+          width: 24px;
+        }
+        header a {
+          display: none;
+        }
+        header button {
+          font-size: 12px;
+          padding: 6px;
+        }
+        main {
+          height: clamp(420px, 60dvh, 630px);
+          position: sticky;
+          top: 0;
+          z-index: 1;
+          border-bottom: 1px solid var(--line);
+        }
+        .caption {
+          top: 14px;
+          left: 14px;
+          max-width: 49%;
+        }
+        .kicker {
+          font-size: 10px;
+        }
+        h1 {
+          font-size: 20px;
+          margin: 2px 0;
+        }
+        #meta {
+          font-size: 11px;
+        }
+        nav {
+          top: 16px;
+          right: 9px;
+          padding: 3px;
+          gap: 1px;
+        }
+        nav button {
+          font-size: 12px;
+          padding: 6px;
+        }
+        .tools {
+          top: 25%;
+          right: 9px;
+          padding: 2px;
+        }
+        .tools button {
+          font-size: 16px;
+          padding: 2px 5px;
+        }
+        .deck {
+          padding: 10px 12px;
+          bottom: 10px;
+          width: 95%;
+          border-radius: 12px;
+        }
+        .actions button,
+        .actions select {
+          font-size: 12px;
+          padding: 5px 6px;
+        }
+        .actions #pause {
+          min-width: 62px;
+        }
+        .actions {
+          gap: 1px;
+        }
+        #msg,
+        #count {
+          font-size: 12px;
+        }
+        #partInfo {
+          bottom: 116px;
+        }
+        aside {
+          padding: 17px;
+          overflow: visible;
+        }
+        #promptBox {
+          height: 72px;
+        }
+        #log {
+          max-height: none;
+        }
+        #go {
+          margin-top: 7px;
+        }
+      }
+      @media (max-width: 470px) {
+        .brand {
+          font-size: 0;
+        }
+        .caption {
+          max-width: 45%;
+        }
+        nav button {
+          font-size: 11px;
+          padding: 6px 4px;
+        }
+        #help {
+          display: none;
+        }
+        .actions select {
+          max-width: 64px;
+        }
+        #meta {
+          font-size: 10px;
+        }
+      }
+      @media (max-height: 660px) and (max-width: 850px) {
+        main {
+          position: relative;
+        }
+      }
+    </style>
+  </head>
+  <body>
+    <header>
+      <div class="brand">
+        <svg width="31" height="34" viewBox="0 0 32 34" aria-hidden="true">
+          <path fill="#f27a42" d="m16 1 15 8-15 8L1 9z" />
+          <path fill="#df4a27" d="M1 11l14 7.5V33L1 25z" />
+          <path fill="#9c301d" d="M31 11l-14 7.5V33l14-8z" />
+          <ellipse fill="#ffb77a" cx="16" cy="8.5" rx="6" ry="3" /></svg
+        >BLOCKLAB <span>积木实验室</span>
+      </div>
+      <a href="/lab/">七轴机械臂实验室 ↗</a>
+      <div class="spacer"></div>
+      <input id="file" type="file" accept=".json,application/json" hidden />
+      <button id="open">导入图纸</button><button id="save">保存图纸</button
+      ><button id="download" class="accent">导出 GLB ↓</button>
+    </header>
+    <main>
+      <div id="stage"></div>
+      <div id="fail">正在启动机械臂…</div>
+      <div class="caption">
+        <div class="kicker">机械臂工作台</div>
+        <h1 id="title">积木实验室</h1>
+        <div id="meta"></div>
+      </div>
+      <nav id="views">
+        <button class="active" id="view">全景</button><button>近看</button><button>俯视</button
+        ><button>料盘</button>
+      </nav>
+      <div class="tools">
+        <button id="plus" title="放大">+</button><button id="minus" title="缩小">−</button>
+      </div>
+      <div id="partInfo" hidden></div>
+      <div class="deck">
+        <div class="between"><span id="msg">准备就绪</span><span id="count"></span></div>
+        <input id="seek" type="range" min="0" max="1" value="0" aria-label="已安装件数" />
+        <div class="actions">
+          <button id="pause">▶ 开始</button><button id="reset">重置</button
+          ><button id="one">装一件</button><button id="finish">看成品</button>
+          <span class="spacer"></span>
+          <span id="help">拖动旋转 · 滚轮缩放 · 点选已装零件</span>
+          <select id="speed" aria-label="回放速度">
+            <option value="1">1 ×</option>
+            <option value="2">2 ×</option>
+            <option value="4" selected>4 ×</option>
+            <option value="12">12 ×</option>
+            <option value="40">40 ×</option>
+            <option value="120">120 ×</option>
+            <option value="360">360 ×</option>
+          </select>
+        </div>
+      </div>
+    </main>
+    <aside>
+      <section>
+        <div class="between">
+          <h2>描述你的造型</h2>
+          <select id="engine" aria-label="选择规划方式">
+            <option value="local">本地规则</option>
+            <option value="deepseek" selected>DeepSeek</option>
+            <option value="openai" hidden>GPT</option>
+          </select>
+        </div>
+        <textarea
+          maxlength="800"
+          id="promptBox"
+          placeholder="例如，搭一座白色风车磨坊，红瓦屋顶，四片木制风叶，门前有一圈矮篱笆。"
+        ></textarea>
+        <div id="extra">
+          <div class="between"><small id="net">检查连接中…</small><button id="check">重查</button></div>
+          <input
+            id="oneKey"
+            hidden
+            type="password"
+            autocomplete="off"
+            placeholder="本次请求的 DeepSeek API Key"
+          />
+        </div>
+        <p id="engineNote"></p>
+        <div class="row" id="densityRow">
+          零件精度
+          <div id="density" class="segment">
+            <button>简洁</button><button class="active">标准</button><button>精密</button>
+          </div>
+        </div>
+        <button id="go" class="accent">开始搭建</button>
+        <p id="feedback" role="alert" hidden></p>
+        <details id="more">
+          <summary>方案工具与手动导入</summary>
+          <div class="row" style="margin: 8px 0; flex-wrap: wrap; gap: 5px">
+            <button id="copy">复制提示词</button><button id="paste">粘贴图纸</button
+            ><button id="reload">重新规划</button><button id="route">导出动作</button>
+          </div>
+          <textarea hidden id="copyArea" placeholder="粘贴 JSON 方案"></textarea
+          ><button hidden id="importPlan">校验并搭建</button>
+        </details>
+      </section>
+      <section>
+        <div class="between">
+          <h2>试搭作品</h2>
+          <small>保存在本地 · 不计费</small>
+        </div>
+        <div id="quick"></div>
+        <details id="classic">
+          <summary>经典抓放 · 12 种积木与重力实验</summary>
+          <div id="choices"></div>
+          <p>选示例直接搭建，或用下面的积木逐层输入。</p>
+          <div id="palette"></div>
+        </details>
+      </section>
+      <div class="between">
+        <h2>装配步骤</h2>
+        <small id="mode"></small>
+      </div>
+      <p id="via"></p>
+      <div id="log"></div>
+      <p id="explanation"></p>
+    </aside>
+    <script type="module">
+      import('/app.mjs').catch((e) => {
+        document.getElementById('fail').textContent = '无法启动工作台，请检查 WebGL 2 支持后刷新。'
+        console.error(e)
+      })
+    </script>
+  </body>
+</html>

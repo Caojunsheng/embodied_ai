@@ -1,549 +1,334 @@
 import * as T from 'three'
 import { OrbitControls } from '/orbit'
-import { compile } from './design.mjs'
-import { goldenGate, lighthouse, recognize } from './kits.mjs'
-import { shapes, orientation, glb } from './model.mjs'
-const $ = (id) => document.getElementById(id)
-const fmt = (n) => n.toLocaleString('en-US')
-const vec = (...a) => new T.Vector3(...a)
-const stage = $('stage'),
-  scene = new T.Scene(),
-  camera = new T.OrthographicCamera(-1, 1, 1, -1, 0.1, 1300)
-const renderer = new T.WebGLRenderer({ antialias: true, alpha: true })
-stage.append(renderer.domElement)
-renderer.setPixelRatio(Math.min(2, Math.max(1.5, devicePixelRatio)))
-renderer.shadowMap.enabled = true
-renderer.shadowMap.type = T.PCFSoftShadowMap
-const orbit = new OrbitControls(camera, renderer.domElement)
-orbit.maxZoom = 120
-orbit.minZoom = 0.25
-orbit.maxPolarAngle = Math.PI * 0.96
-orbit.zoomToCursor = true
-const light = new T.DirectionalLight(0xfff8eb, 2.14)
-light.position.set(-78, 172, 83)
-light.castShadow = true
-Object.assign(light.shadow.camera, { left: -127, right: 127, bottom: -122, top: 122, far: 500 })
-light.shadow.mapSize.set(2048, 2048)
-light.shadow.normalBias = 0.06
-light.shadow.bias = -0.00014
-const fill = new T.DirectionalLight(0xfff1e0, 0.82)
-fill.position.set(20, 35, -80)
-scene.add(new T.HemisphereLight(0xfffaff, 0xcedfed, 1.97), light, fill)
-// Soft contact shadow outside the plinth. The pieces themselves cast real shadows.
-const mask = document.createElement('canvas')
-mask.width = 1024
-mask.height = 512
-const ctx = mask.getContext('2d')
-const shadow = new T.Mesh(
-  new T.PlaneGeometry(1, 1),
-  new T.MeshBasicMaterial({
-    map: new T.CanvasTexture(mask),
-    transparent: true,
-    opacity: 0.24,
-    color: 0x24495e,
-    depthWrite: false
-  })
-)
-shadow.rotation.x = -Math.PI / 2
-scene.add(shadow)
-function ground() {
-  ctx.clearRect(0, 0, 1024, 512)
-  ctx.filter = 'blur(22px)'
-  ctx.beginPath()
-  if (kit === 'bridge') ctx.rect(80, 70, 864, 372)
-  else ctx.ellipse(512, 256, 432, 186, 0, 0, Math.PI * 2)
-  ctx.fill()
-  shadow.material.map.needsUpdate = true
-  if (kit === 'bridge') shadow.scale.set(259, 79, 1)
-  else shadow.scale.set(71, 82, 1)
-  shadow.position.set(1, -0.4, -0.8)
-}
-const mat = new T.MeshStandardMaterial({ roughness: 0.78 })
-const outline = new T.LineSegments(
-  new T.EdgesGeometry(shapes.box),
-  new T.LineBasicMaterial({ color: 0xffe663, depthTest: false, transparent: true })
-)
-outline.renderOrder = 9
-outline.visible = false
-scene.add(outline)
-// A kinematic placement head for close inspection of one step. It shows a
-// nominal approach, without inferring grasp stability or collision clearance.
-const head = new T.Group()
-const toolMaterial = new T.MeshStandardMaterial({ color: 0x174755 })
-const trim = new T.MeshStandardMaterial({ color: 0xffb641 })
-function tip(d, h, y, m) {
-  const section = new T.Mesh(shapes.cyl, m)
-  section.scale.set(d, h, d)
-  section.position.y = y
-  head.add(section)
-}
-tip(0.72, 0.32, 0.16, trim)
-tip(0.42, 2.1, 1.33, toolMaterial)
-tip(1.15, 1.22, 2.93, toolMaterial)
-tip(1.18, 0.18, 3.1, trim)
-tip(0.55, 3.4, 5.23, toolMaterial)
-const moving = new T.Mesh(shapes.box, new T.MeshStandardMaterial({ roughness: 0.78 }))
-moving.castShadow = moving.receiveShadow = true
-head.visible = moving.visible = false
-scene.add(head, moving)
-function place(f) {
-  const item = parts[cursor]
-  if (!item) return
-  const { position, quaternion, scale, p } = item
-  const t = T.MathUtils.smoothstep(f, 0.08, 0.81)
-  const height = kit === 'light' ? 9 : 13
-  moving.geometry = shapes[p.shape]
-  moving.material.color.set('#' + p.color)
-  moving.position.copy(position)
-  moving.position.y += height * (1 - t)
-  moving.quaternion.copy(quaternion)
-  moving.scale.copy(scale)
-  head.position.copy(moving.position)
-  if (p.direction) {
-    head.position.addScaledVector(vec(...p.direction), Math.sign(p.direction[1]) * 0.5)
-    head.position.y += p.dim[0] / 2
-  } else head.position.y += p.extent[1]
-  head.position.y += height * T.MathUtils.smoothstep(f, 0.82, 1)
-  head.visible = moving.visible = dirty = true
-}
-const params = new URLSearchParams(location.search)
-const colors = ['orange', 'blue', 'white']
-let kit = params.get('kit') === 'light' ? 'light' : 'bridge',
-  density = [1, 2, 3].includes(+params.get('density')) ? +params.get('density') : 3
-let paint = colors.includes(params.get('paint')) ? params.get('paint') : 'orange'
-$('scene').checked = params.get('scene') !== 'false'
-let design,
-  model,
-  group = -1,
-  view = 0,
-  parts = [],
-  batches = [],
-  cursor = 0,
-  playing = false,
-  dirty = true,
-  requested = false
-let fraction = 0,
-  clock = 0
-function draw() {
-  dirty = true
-  if (!requested) {
-    requested = true
-    requestAnimationFrame(frame)
+import { V, base, elbowPoint, dock, grip, sample } from '../assembly.mjs'
+import { shapes, orientation } from './model.mjs'
+
+export function workcell(host) {
+  const scene = new T.Scene(),
+    camera = new T.PerspectiveCamera(33, 1, 0.03, 150)
+  const renderer = new T.WebGLRenderer({ antialias: true, alpha: true })
+  host.append(renderer.domElement)
+  renderer.setPixelRatio(Math.min(devicePixelRatio, 1.8))
+  renderer.shadowMap.enabled = true
+  renderer.shadowMap.type = T.PCFSoftShadowMap
+  const orbit = new OrbitControls(camera, renderer.domElement)
+  orbit.maxPolarAngle = 1.54
+  orbit.maxDistance = 78
+  orbit.minDistance = 1.25
+  let dirty = true,
+    view = 0
+  const draw = () => {
+    dirty = true
   }
-}
-function frame(ms) {
-  requested = false
-  if (playing) {
-    const seconds = +$('speed').value
-    fraction +=
-      Math.min((ms - clock) / 1000, 0.5) * (seconds ? Math.max(1, parts.length / seconds) : 0.65)
-    clock = ms
-    if (fraction >= 1) {
-      progress(cursor + Math.floor(fraction))
-      fraction %= 1
-      if (cursor === parts.length) pause()
+  orbit.addEventListener('change', draw)
+  const sun = new T.DirectionalLight(0xfff5df, 2.17)
+  sun.position.set(-5, 14, 8)
+  sun.castShadow = true
+  Object.assign(sun.shadow.camera, { left: -13, right: 13, top: 13, bottom: -13, near: 0.1, far: 44 })
+  sun.shadow.mapSize.set(1536, 1536)
+  sun.shadow.normalBias = 0.011
+  sun.shadow.bias = -0.00018
+  const rim = new T.DirectionalLight(0xf7fcff, 1.1)
+  rim.position.set(4, 6, -10)
+  scene.add(new T.HemisphereLight(0xf7ffff, 0xd4dee6, 1.86), sun, rim)
+
+  const ink = 0x19323e,
+    white = 0xf4f6f0,
+    teal = 0x137f79,
+    accent = 0xff7d42
+  const steel = 0x819198
+  const vertical = V(0, 1, 0)
+  function mesh(g, c, x = 0, y = 0, z = 0, parent = scene) {
+    const m = new T.Mesh(
+      g,
+      new T.MeshStandardMaterial({ color: c, roughness: 0.56, metalness: c === steel ? 0.48 : 0.06 })
+    )
+    m.position.set(x, y, z)
+    m.castShadow = m.receiveShadow = true
+    parent.add(m)
+    return m
+  }
+  const box = (w, h, d, ...args) => mesh(new T.BoxGeometry(w, h, d), ...args)
+  const cyl = (r, h, ...args) => mesh(new T.CylinderGeometry(r, r, h, 32), ...args)
+  // Flanged base, bolted shoulders, elbow, forearm and two independent sliding fingers.
+  box(19, 0.52, 12.95, ink, 0, -0.34, 0)
+  box(18.97, 0.1, 12.93, teal, 0, -0.14, 0)
+  box(18.94, 0.1, 12.9, 0xf3f6f4, 0, -0.05, 0)
+  box(13.28, 0.01, 9.46, 0xdde9e8, 0.82, 0, 0)
+  const grid = []
+  for (let x = -5.5; x <= 7.51; x += 0.5) grid.push(V(x, 0.008, -4.5), V(x, 0.008, 4.5))
+  for (let z = -4.5; z <= 4.5; z += 0.5) grid.push(V(-5.5, 0.008, z), V(7.5, 0.008, z))
+  scene.add(
+    new T.LineSegments(
+      new T.BufferGeometry().setFromPoints(grid),
+      new T.LineBasicMaterial({ color: 0x9bbdbc, transparent: true, opacity: 0.63 })
+    )
+  )
+  for (const x of [-5.55, 7.55])
+    for (const z of [-4.52, 4.52]) {
+      box(0.53, 0.013, 0.044, teal, x + Math.sign(0.5 - x) * 0.23, 0.009, z)
+      box(0.044, 0.013, 0.52, teal, x, 0.009, z - Math.sign(z) * 0.23)
     }
-    if (!seconds && playing) place(fraction)
+  for (const x of [-8.97, 8.97]) for (const z of [-6, 6]) cyl(0.085, 0.027, steel, x, 0, z)
+  box(3.64, 0.062, 3.65, ink, dock.x, 0.03, dock.z)
+  box(3.44, 0.01, 3.44, 0xa5bfbe, dock.x, 0.064, dock.z)
+  for (const s of [-1, 1]) {
+    box(0.92, 0.014, 0.063, teal, dock.x, 0.07, dock.z + s * 1.62)
+    box(0.063, 0.014, 0.92, teal, dock.x + s * 1.62, 0.07, dock.z)
   }
-  if (dirty) {
-    renderer.render(scene, camera)
-    dirty = false
-  }
-  if (playing && !requested) {
-    requested = true
-    requestAnimationFrame(frame)
-  }
-}
-orbit.addEventListener('change', draw)
-function active(id, i) {
-  Array.from($(id).children).forEach((b, n) => {
-    b.classList.toggle('active', i === n)
-    if (b.tagName === 'BUTTON') b.setAttribute('aria-pressed', i === n)
-  })
-}
-function bind(id, fn) {
-  Array.from($(id).querySelectorAll('button')).forEach((b, i) => (b.onclick = () => fn(i)))
-}
-function setView(i = view) {
-  view = i
-  active('views', view)
-  const w = stage.clientWidth,
-    h = stage.clientHeight
-  if (!w || !h || !model) return
-  const compact = w <= 600
-  const dirs = [
-    compact ? [1.4, 0.66, 1] : [0.65, 0.53, 1],
-    [0, 0.014, 1],
-    [0, 1, 0.0001],
-    [1, 0.45, 0.84]
-  ]
-  const v = vec(...dirs[view])
-  if (view === 0 && kit === 'light') v.set(0.57, 0.5, 1)
-  const back = v.normalize(),
-    right = vec(0, 1, 0).cross(back).normalize(),
-    up = back.clone().cross(right)
-  let x0 = Infinity,
-    x1 = -Infinity,
-    y0 = Infinity,
-    y1 = -Infinity
-  for (const { p, position } of parts) {
-    const [a, b, c] = p.extent
-    const bound = (axis) => a * Math.abs(axis.x) + b * Math.abs(axis.y) + c * Math.abs(axis.z)
-    const x = right.dot(position),
-      y = up.dot(position),
-      dx = bound(right),
-      dy = bound(up)
-    x0 = Math.min(x0, x - dx)
-    x1 = Math.max(x1, x + dx)
-    y0 = Math.min(y0, y - dy)
-    y1 = Math.max(y1, y + dy)
-  }
-  const usableH = Math.max(0.44, (h - (compact ? 203 : 260)) / h)
-  const scale = Math.max((x1 - x0) / (compact ? 0.94 : 0.89) / w, (y1 - y0) / usableH / h)
-  const center = right
-    .clone()
-    .multiplyScalar((x0 + x1) / 2)
-    .addScaledVector(up, (y0 + y1) / 2)
-  let unit = scale
-  if (view === 3) {
-    unit = scale * 0.42
-    if (group === -1 && +$('split').value === 0) {
-      if (kit === 'bridge') {
-        center.set(52, 23, 0)
-        unit = Math.max(49 / w, 45 / usableH / h)
-      }
-      if (kit === 'light') {
-        center.set(0, 45, 0)
-        unit = Math.max(25 / w, 27 / usableH / h)
-      }
+  cyl(0.94, 0.22, ink, 0, 0.11, base.z)
+  cyl(0.79, 0.19, steel, 0, 0.27, base.z)
+  cyl(0.71, 0.54, white, 0, 0.59, base.z)
+  cyl(0.73, 0.083, teal, 0, 0.74, base.z)
+  const joints = [0.46, 0.42, 0.265].map((r) => {
+    const group = new T.Group()
+    scene.add(group)
+    const hub = cyl(r, r * 1.7, ink, 0, 0, 0, group)
+    hub.rotation.z = Math.PI / 2
+    for (const s of [-1, 1]) {
+      const ring = cyl(r * 0.78, r * 0.17, white, s * r * 0.85, 0, 0, group)
+      ring.rotation.z = Math.PI / 2
+      const cap = cyl(r * 0.46, r * 0.18, teal, s * r * 0.92, 0, 0, group)
+      cap.rotation.z = Math.PI / 2
     }
-  }
-  center.addScaledVector(up, unit * (compact ? 12 : 15))
-  orbit.target.copy(center)
-  camera.position.copy(center).addScaledVector(back, 540)
-  Object.assign(camera, {
-    left: (-w * unit) / 2,
-    right: (w * unit) / 2,
-    top: (h * unit) / 2,
-    bottom: (-h * unit) / 2,
-    zoom: 1
+    return group
   })
-  camera.updateProjectionMatrix()
-  orbit.update()
-  draw()
-}
-new ResizeObserver(() => {
-  renderer.setSize(stage.clientWidth, stage.clientHeight, false)
-  setView()
-}).observe(stage)
-bind('views', setView)
-for (const [id, f] of [
-  ['plus', 1.32],
-  ['minus', 1 / 1.32]
-])
-  $(id).onclick = () => {
-    camera.zoom = T.MathUtils.clamp(camera.zoom * f, orbit.minZoom, orbit.maxZoom)
-    camera.updateProjectionMatrix()
+  const links = [0.287, 0.23].map((r, i) => {
+    const g = new T.Group()
+    scene.add(g)
+    cyl(r, 1, white, 0, 0, 0, g)
+    for (const s of [-1, 1]) {
+      cyl(r * 1.11, 0.11, ink, 0, 0.434 * s, 0, g)
+      cyl(r * 1.12, 0.018, teal, 0, 0.374 * s, 0, g)
+    }
+    box(r * 0.52, 0.52, r * 0.08, i ? steel : teal, 0, 0, r * 0.98, g)
+    return g
+  })
+  const hand = new T.Group()
+  scene.add(hand)
+  const rail = box(1, 1, 1, ink, 0, 0, 0, hand)
+  const palm = box(1, 1, 1, teal, 0, 0, 0, hand)
+  const socket = cyl(0.16, 0.25, steel, 0, 0, 0, hand)
+  const fingers = [-1, 1].map(() => {
+    const jaw = box(1, 1, 1, steel, 0, 0, 0, hand)
+    const pad = box(1, 1, 1, accent, 0, 0, 0, hand)
+    return { jaw, pad }
+  })
+
+  function arm(pos, closed = 0, width = 0.78, height = 0.68, q = new T.Quaternion()) {
+    const gap = 0.15 * (1 - closed)
+    const thickness = Math.max(0.035, Math.min(0.105, width * 0.21))
+    const len = height * 0.54 + 0.115
+    const lift = height / 2 + 0.2
+    hand.position.copy(pos)
+    hand.quaternion.copy(q)
+    rail.position.y = lift - 0.064
+    rail.scale.set(0.27, 0.106, width + gap * 2 + 0.28)
+    palm.position.y = lift + 0.042
+    palm.scale.set(0.36, 0.13, 0.51)
+    socket.position.y = lift + 0.212
+    fingers.forEach(({ jaw, pad }, i) => {
+      const s = i ? 1 : -1,
+        z = width / 2 + gap
+      const at = lift - 0.107 - len / 2
+      jaw.scale.set(0.128, len, thickness)
+      jaw.position.set(0, at, s * (z + 0.025 + thickness / 2))
+      pad.scale.set(0.14, Math.min(len, 0.21), 0.025)
+      pad.position.set(0, at - len / 2 + Math.min(0.1, len / 2), s * (z + 0.0125))
+    })
+    const wrist = V(0, lift + 0.395, 0)
+      .applyQuaternion(q)
+      .add(pos)
+    const elbow = elbowPoint(wrist),
+      pts = [base, elbow, wrist]
+    const azimuth = Math.atan2(wrist.x - base.x, wrist.z - base.z)
+    pts.forEach((v, i) => {
+      joints[i].position.copy(v)
+      joints[i].rotation.y = azimuth
+    })
+    links.forEach((g, i) => {
+      const d = pts[i + 1].clone().sub(pts[i])
+      g.position.copy(pts[i]).lerp(pts[i + 1], 0.5)
+      g.scale.y = d.length()
+      g.quaternion.setFromUnitVectors(vertical, d.normalize())
+    })
     draw()
   }
-function clearPick() {
-  $('info').hidden = true
-  outline.visible = false
-  draw()
-}
-function positionParts() {
-  clearPick()
-  const gap = +$('split').value * (kit === 'light' ? 0.105 : 0.16)
-  for (const { mesh, items } of batches) {
-    items.forEach(({ p, position, quaternion, scale }, j) => {
-      position.y = p.pos[1] + p.group * gap
-      mesh.setMatrixAt(j, new T.Matrix4().compose(position, quaternion, scale))
-    })
-    mesh.instanceMatrix.needsUpdate = true
-    mesh.boundingSphere = null
-  }
-  setView()
-}
-function display(g = -1) {
-  pause()
-  group = g
-  active('groups', g)
-  $('split').value = 0
-  $('split').disabled = g >= 0 || model.groups.length < 2
-  for (const { mesh } of batches) {
-    scene.remove(mesh)
-    mesh.dispose()
-  }
-  const byShape = new Map()
-  parts = []
-  model.parts.forEach((p, index) => {
-    if (group >= 0 && group !== p.group) return
-    const a = {
-      p,
-      index,
-      position: vec(...p.pos),
-      quaternion: orientation(p),
-      scale: vec(...p.dim),
-      order: parts.length
+  const home = V(dock.x, 2.1, dock.z)
+  arm(home)
+  const mat = new T.MeshStandardMaterial({ roughness: 0.68 })
+  let batches = [],
+    model = null,
+    active = -1,
+    grasp = null,
+    visible = 0
+  const piece = mesh(shapes.box, white)
+  piece.visible = false
+  function clear() {
+    for (const { mesh } of batches) {
+      scene.remove(mesh)
+      mesh.dispose()
     }
-    parts.push(a)
-    if (!byShape.has(p.shape)) byShape.set(p.shape, [])
-    byShape.get(p.shape).push(a)
-  })
-  batches = Array.from(byShape, ([shape, items]) => {
-    const mesh = new T.InstancedMesh(shapes[shape], mat, items.length)
-    items.forEach(({ p }, i) => mesh.setColorAt(i, new T.Color('#' + p.color)))
-    mesh.castShadow = mesh.receiveShadow = true
-    mesh.frustumCulled = false
-    scene.add(mesh)
-    return { mesh, items }
-  })
-  $('seek').max = parts.length
-  view = 0
-  positionParts()
-  progress(parts.length)
-  pause()
-}
-function progress(value) {
-  head.visible = moving.visible = false
-  if (!playing) fraction = 0
-  if (outline.visible) clearPick()
-  cursor = T.MathUtils.clamp(value, 0, parts.length)
-  for (const { mesh, items } of batches) {
-    let l = 0,
-      r = items.length
-    while (l < r) {
-      const m = (l + r) >> 1
-      if (items[m].order < cursor) l = m + 1
-      else r = m
-    }
-    if (mesh.count !== l) mesh.boundingSphere = null
-    mesh.count = l
+    batches = []
+    piece.visible = false
+    model = null
+    active = -1
+    visible = 0
+    arm(home)
+    draw()
   }
-  shadow.visible = cursor > 0 && kit !== 'custom' && group === -1
-  $('seek').value = cursor
-  const label = model.groups[parts[Math.min(cursor, parts.length - 1)].p.group].name
-  $('step').textContent =
-    cursor === parts.length ? (group === -1 ? '装配完成' : label + ' · 单组查看') : '装配中 · ' + label
-  $('count').textContent = fmt(cursor) + ' / ' + fmt(parts.length) + ' 件'
-  draw()
-}
-function pause() {
-  playing = false
-  $('play').textContent = cursor === parts.length ? '↻' : '▶'
-}
-function play() {
-  clearPick()
-  if (cursor === parts.length) progress(0)
-  playing = true
-  clock = performance.now()
-  $('play').textContent = 'Ⅱ'
-  draw()
-}
-$('play').onclick = () => (playing ? pause() : play())
-$('speed').onchange = () => {
-  fraction = 0
-  progress(cursor)
-}
-function seek(n) {
-  progress(n)
-  pause()
-}
-$('seek').oninput = () => seek(+$('seek').value)
-$('next').onclick = () => seek(cursor + 1)
-$('prev').onclick = () => seek(cursor - 1)
-$('end').onclick = () => seek(parts.length)
-$('all').onclick = () => display()
-$('split').oninput = () => {
-  if (cursor < parts.length) seek(parts.length)
-  positionParts()
-}
-const ray = new T.Raycaster(),
-  pointer = new T.Vector2()
-let down
-stage.onpointerdown = (e) => (down = [e.clientX, e.clientY])
-stage.onpointerup = (e) => {
-  if (!down || e.button !== 0 || Math.hypot(e.clientX - down[0], e.clientY - down[1]) > 4) return
-  const rect = stage.getBoundingClientRect()
-  pointer.set(
-    (2 * (e.clientX - rect.left)) / rect.width - 1,
-    1 - (2 * (e.clientY - rect.top)) / rect.height
-  )
-  ray.setFromCamera(pointer, camera)
-  const hit = ray.intersectObjects(
-    batches.map((b) => b.mesh),
-    false
-  )[0]
-  if (!hit) return clearPick()
-  pause()
-  const { p, index, position, quaternion, scale } = batches.find((b) => b.mesh === hit.object).items[
-    hit.instanceId
-  ]
-  outline.position.copy(position)
-  outline.quaternion.copy(quaternion)
-  outline.scale.copy(scale).multiplyScalar(1.015)
-  outline.visible = true
-  const name = { box: '长方体', cyl: '圆柱', rod: '杆件', cone: '圆锥', ball: '球体', roof: '三角柱' }[
-    p.shape
-  ]
-  const info = $('info')
-  info.hidden = false
-  info.textContent =
-    '#' +
-    (index + 1) +
-    '　' +
-    model.groups[p.group].name +
-    ' · ' +
-    name +
-    '　' +
-    p.dim.map((v) => +v.toFixed(3)).join(' × ') +
-    '　#' +
-    p.color
-  const close = document.createElement('button')
-  close.textContent = '关闭'
-  close.onclick = clearPick
-  info.append(close)
-  draw()
-}
-function note(text) {
-  $('note').textContent = text
-  $('note').hidden = !text
-}
-function tabs(n) {
-  active('kits', n)
-  $('custom').hidden = n !== 2
-  $('options').hidden = n === 2
-  note('')
-}
-function load(spec, id) {
-  const result = compile(spec)
-  model = result
-  kit = id
-  design = spec
-  $('title').textContent = model.name
-  document.title = model.name + ' · 积木实验室'
-  $('meta').textContent = fmt(model.parts.length) + ' 件　/　' + model.groups.length + ' 组'
-  $('total').textContent = fmt(model.parts.length) + ' 件'
-  const list = $('groups')
-  list.replaceChildren()
-  model.groups.forEach(({ name, start, count }, i) => {
-    const row = document.createElement('button')
-    const nodes = ['b', 'i', 'span', 'em'].map((t) => document.createElement(t))
-    nodes[0].textContent = String(i + 1).padStart(2, '0')
-    nodes[1].style.background = '#' + model.parts[start].color
-    nodes[2].textContent = name
-    nodes[3].textContent = fmt(count)
-    row.append(...nodes)
-    row.onclick = () => display(i === group ? -1 : i)
-    list.append(row)
-  })
-  tabs(id === 'bridge' ? 0 : id === 'light' ? 1 : 2)
-  active('density', density - 1)
-  active('colors', colors.indexOf(paint))
-  ground()
-  display()
-  pause()
-  $('fail').hidden = true
-}
-function build(id = kit) {
-  const make = id === 'bridge' ? goldenGate : lighthouse
-  load(make({ paint, density, scene: $('scene').checked }), id)
-}
-bind('kits', (i) => (i === 2 ? tabs(2) : build(i ? 'light' : 'bridge')))
-bind('density', (i) => {
-  density = i + 1
-  build()
-})
-bind('colors', (i) => {
-  paint = colors[i]
-  build()
-})
-$('scene').onchange = () => build()
-function save(data, name, type) {
-  const url = URL.createObjectURL(new Blob([data], { type }))
-  const a = document.createElement('a')
-  a.href = url
-  a.download = name
-  a.click()
-  setTimeout(() => URL.revokeObjectURL(url), 10000)
-}
-$('save').onclick = () => save(JSON.stringify(design), model.name + '.json', 'application/json')
-$('download').onclick = () => save(glb(model), model.name + '.glb', 'model/gltf-binary')
-$('open').onclick = () => $('file').click()
-$('file').onchange = async () => {
-  const file = $('file').files[0]
-  if (!file) return
-  try {
-    if (file.size > 4000000) throw Error('图纸超过 4 MB')
-    load(JSON.parse(await file.text()), 'custom')
-    note('已载入完整图纸')
-  } catch (e) {
-    note(e instanceof SyntaxError ? '图纸不是有效的 JSON' : e.message)
-  }
-  $('file').value = ''
-}
-let config = {}
-function explain() {
-  const provider = $('engine').value
-  $('key').hidden = provider !== 'deepseek' || config.deepseek
-  $('explain').textContent =
-    provider === 'local'
-      ? '支持金门大桥和灯塔，可加“蓝色”“简洁”等。其它造型请选择模型或导入图纸。'
-      : '按 API 用量计费，格式校验失败会重试一次。模型生成的零件可能有悬空或交叠。'
-}
-$('engine').onchange = () => {
-  $('key').value = ''
-  explain()
-}
-fetch('/status')
-  .then((r) => r.json())
-  .then((c) => {
-    config = c
-    $('engine').options[2].hidden = !c.openai
-    explain()
-  })
-  .catch(() => {})
-$('generate').onclick = async () => {
-  const text = $('prompt').value.trim(),
-    provider = $('engine').value
-  if (!text) return note('请先描述想搭建的物体')
-  if (provider === 'local') {
-    const options = recognize(text)
-    if (!options) return note('本地仅支持金门大桥和灯塔，其他作品可用 DeepSeek 或导入图纸。')
-    density = options.density
-    paint = options.paint
-    $('scene').checked = options.scene
-    build(options.kit)
-    play()
-    return
-  }
-  const temporary = $('key').value.trim()
-  $('key').value = ''
-  if (provider === 'deepseek' && !config.deepseek && !temporary)
-    return note('需要本次请求用的 DeepSeek API Key')
-  $('generate').disabled = true
-  note('正在设计零件和装配顺序…')
-  const previous = model
-  try {
-    const r = await fetch('/plan', {
-      method: 'POST',
-      headers: { 'Content-Type': 'application/json' },
-      body: JSON.stringify({ provider, temporary, text, precision: true })
+  function mount(m) {
+    clear()
+    model = m
+    const slots = new Map()
+    const matrix = new T.Matrix4()
+    m.parts.forEach((p, i) => {
+      if (!slots.has(p.shape)) slots.set(p.shape, [])
+      slots.get(p.shape).push(i)
     })
-    const raw = await r.text()
-    if (previous !== model || $('custom').hidden) return
-    if (!r.ok) throw Error(raw.slice(0, 140))
-    const data = JSON.parse(raw)
-    load(data.design, 'custom')
-    note(data.model + ' · ' + data.attempts + ' 次请求')
-    play()
-  } catch (e) {
-    if (previous === model) note(e.message)
-  } finally {
-    $('generate').disabled = false
+    for (const [shape, indices] of slots) {
+      const obj = new T.InstancedMesh(shapes[shape], mat, indices.length)
+      indices.forEach((i, n) => {
+        const p = m.parts[i]
+        matrix.compose(V(...p.pos), orientation(p), V(...p.dim))
+        obj.setMatrixAt(n, matrix)
+        obj.setColorAt(n, new T.Color('#' + p.color))
+      })
+      obj.castShadow = obj.receiveShadow = true
+      obj.frustumCulled = false
+      obj.count = 0
+      scene.add(obj)
+      batches.push({ mesh: obj, indices })
+    }
+    draw()
   }
+  function show(n) {
+    if (n === visible) return
+    for (const { mesh, indices } of batches) {
+      let a = 0,
+        b = indices.length
+      while (a < b) {
+        const mid = (a + b) >> 1
+        if (indices[mid] < n) a = mid + 1
+        else b = mid
+      }
+      mesh.count = a
+      mesh.boundingSphere = null
+    }
+    visible = n
+    draw()
+  }
+  function animate(index, fraction = 0) {
+    if (index === model.parts.length) {
+      show(index)
+      active = -1
+      piece.visible = false
+      arm(home)
+      return { phase: 8, placed: true }
+    }
+    if (active !== index) {
+      const p = model.parts[index]
+      piece.geometry = shapes[p.shape]
+      piece.scale.set(...p.dim)
+      piece.material.color.set('#' + p.color)
+      grasp = grip(p)
+      active = index
+    }
+    const state = sample(grasp, model.clearance, fraction)
+    show(index + Number(state.placed))
+    piece.visible = !state.placed
+    if (piece.visible) {
+      piece.position.copy(state.attached ? state.pos : grasp.origin)
+      piece.quaternion.copy(state.attached ? state.rotation : grasp.stock)
+    }
+    arm(state.pos, state.closed, grasp.width, grasp.height, state.q)
+    return state
+  }
+  function frame(v = view) {
+    view = v
+    const a = camera.aspect
+    const height = model ? model.clearance - 1.52 : 4
+    const center = V(0.68, height / 2, 0)
+    if (v === 0) center.set(-0.2, 2.55, 0)
+    if (v === 3) center.set(dock.x, 1, dock.z)
+    const dir = [V(0.34, 0.61, 1), V(0.48, 0.4, 1), V(0, 1, 0.001), V(0.4, 0.4, 1)][v]
+    const distance = [
+      Math.max(28.45, 39 / a),
+      Math.max(13.6, Math.min(23, 12 + height * 1.68), 25 / a),
+      Math.max(19, 26 / a),
+      Math.max(7.6, 9 / a)
+    ][v]
+    camera.position.copy(dir.normalize().multiplyScalar(distance)).add(center)
+    orbit.target.copy(center)
+    orbit.update()
+    draw()
+  }
+  new ResizeObserver(() => {
+    const w = host.clientWidth,
+      h = host.clientHeight
+    if (!w || !h) return
+    renderer.setSize(w, h, false)
+    camera.aspect = w / h
+    camera.updateProjectionMatrix()
+    frame()
+  }).observe(host)
+  function render() {
+    if (dirty) {
+      renderer.render(scene, camera)
+      dirty = false
+    }
+  }
+  let down
+  const ray = new T.Raycaster()
+  host.onpointerdown = (e) => {
+    down = [e.clientX, e.clientY]
+  }
+  const api = {
+    scene,
+    renderer,
+    camera,
+    arm,
+    home,
+    mesh,
+    box,
+    cyl,
+    clear,
+    mount,
+    animate,
+    frame,
+    draw,
+    render,
+    piece,
+    get placed() {
+      return visible
+    },
+    get batches() {
+      return batches
+    },
+    hand,
+    zoom(f) {
+      camera.position.sub(orbit.target).multiplyScalar(f).add(orbit.target)
+      orbit.update()
+      draw()
+    },
+    onSelect: null
+  }
+  host.onpointerup = (e) => {
+    if (!model || !down || e.button !== 0 || Math.hypot(e.clientX - down[0], e.clientY - down[1]) > 4)
+      return
+    const rect = host.getBoundingClientRect()
+    ray.setFromCamera(
+      new T.Vector2(
+        (2 * (e.clientX - rect.left)) / rect.width - 1,
+        1 - (2 * (e.clientY - rect.top)) / rect.height
+      ),
+      camera
+    )
+    const hit = ray.intersectObjects(
+      batches.map((b) => b.mesh),
+      false
+    )[0]
+    api.onSelect?.(hit ? batches.find((b) => b.mesh === hit.object).indices[hit.instanceId] : null)
+  }
+  return api
 }
-if (matchMedia('(pointer:coarse)').matches)
-  $('hint').textContent = '单指旋转　·　双指平移或缩放　·　轻触查看单件'
-explain()
-build()
