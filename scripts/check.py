@@ -24,6 +24,11 @@ for i, folder in enumerate(lessons, 1):
         assert rows[1]['steps'][3]['contacts'] == 0
         assert rows[2]['steps'][8]['contacts'] == 2
         print('Final position errors (mm)', [v['error_mm'] for v in rows])
+    elif i == 2:
+        subprocess.run([sys.executable, folder / 'demo.py'], check=True)
+        result = subprocess.check_output([sys.executable, folder / 'experiment.py'])
+        (out / 'lesson02.json').write_bytes(result)
+        print('Steps per device test', [r['steps'] for r in json.loads(result)])
     elif i == 7:
         subprocess.run(['node', folder / 'demo.mjs'], check=True)
         subprocess.run(['node', 'blocklab/test_provider.mjs'], check=True)

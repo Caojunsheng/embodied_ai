@@ -1,0 +1,22 @@
+[
+  {
+    "driver": "A",
+    "outcome": "动作结束，等待验收",
+    "steps": 8,
+    "error_mm": 0.05,
+    "passed": true
+  },
+  {
+    "driver": "B",
+    "outcome": "动作结束，等待验收",
+    "steps": 8,
+    "error_mm": 0.05,
+    "passed": true
+  },
+  {
+    "driver": "B",
+    "outcome": "超时，撤销待执行指令，停止本次任务",
+    "steps": 0,
+    "passed": false
+  }
+]

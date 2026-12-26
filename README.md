@@ -8,12 +8,12 @@
 
 ## 学习路径
 
-第 1 课已讲授，附三组实测记录。第 2–9 课按原课程大纲补充预习讲义和独立小练习，便于后续逐课扩展。练习可单独运行。实机部署、机器人策略训练及通用视频模仿仍是后续课题。
+第 1、2 课已讲授，各附三组云端仿真记录。第 3–9 课按原课程大纲补充预习讲义和独立小练习，便于后续逐课扩展。练习可单独运行。实机部署、机器人策略训练及通用视频模仿仍是后续课题。
 
 | 课 | 要解决的问题 | 练习与证据 |
 |---|---|---|
 | [01　任务闭环](lessons/01-feedback/README.md) | 机械臂走完了，为何方块没动？ | [对照程序](lessons/01-feedback/lesson.py) · [原始记录](lessons/01-feedback/runs.json) |
-| [02　设备适配](lessons/02-adapters/README.md) | 换厂商后，如何复用任务代码？ | [两个假驱动与单位转换](lessons/02-adapters/demo.py) |
+| [02　设备适配](lessons/02-adapters/README.md) | 换厂商后，如何复用任务代码？ | [模拟接口对照](lessons/02-adapters/experiment.py) · [数据](lessons/02-adapters/results.json) |
 | [03　坐标与标定](lessons/03-calibration/README.md) | 为什么机器总向一个方向抓偏？ | [平面标定与独立检验点](lessons/03-calibration/demo.py) |
 | [04　视觉感知](lessons/04-perception/README.md) | 怎样从视频辨认桥墩顺序和间距？ | [读三帧并注入遮挡](lessons/04-perception/demo.py) |
 | [05　运动规划](lessons/05-motion/README.md) | 两个端点都可达，中间会撞吗？ | [逆运动学与路径间隙](lessons/05-motion/demo.py) |

@@ -5,10 +5,10 @@
 ## 课堂实测
 
 1. [任务闭环 · 机械臂到位，方块就搬到了吗？](01-feedback/README.md)
+2. [设备适配 · 换机器人时，哪些代码可以保留？](02-adapters/README.md)
 
 ## 后续预习与配套小实验
 
-2. [设备适配 · 换机器人时，哪些代码可以保留？](02-adapters/README.md)
 3. [坐标与标定 · 照片里的点怎样变成抓取坐标？](03-calibration/README.md)
 4. [视觉感知 · 怎样从视频识别桥形？](04-perception/README.md)
 5. [运动规划 · 两端可达，中途会撞吗？](05-motion/README.md)

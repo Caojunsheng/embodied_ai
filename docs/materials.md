@@ -5,7 +5,8 @@
 ## 讲义与课堂素材
 
 - [第 1 课](../lessons/01-feedback/README.md) · [抓空示意图](../lessons/01-feedback/miss.png) · [关键帧对照回放](../lessons/01-feedback/grasp-feedback.html) · [三组数据](../lessons/01-feedback/runs.json)
-- [第 2 至 9 课目录](../lessons/) · [技术栈和视频实验](architecture.md) · [设备适配清单](adaptation.md)
+- [第 2 课](../lessons/02-adapters/README.md) · [单位转换](../lessons/02-adapters/demo.py) · [模拟驱动与适配代码](../lessons/02-adapters/experiment.py) · [正常和超时实验](../lessons/02-adapters/results.json)
+- [课程目录](../lessons/) · [技术栈和视频实验](architecture.md) · [设备适配清单](adaptation.md)
 
 ## 积木实验室
 
