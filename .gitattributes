@@ -1,0 +1,9 @@
+* text=auto
+*.mjs text eol=lf
+*.py text eol=lf
+*.md text eol=lf
+*.stl binary
+*.bin binary
+*.png binary
+*.mp4 binary
+*.obj -text -diff

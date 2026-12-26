@@ -1,0 +1,21 @@
+# Credentials and local settings
+.env
+.env.*
+!.env.example
+*.pem
+*.key
+*.p12
+**/secrets.*
+.npmrc
+# Packages, local runtime and compiled MuJoCo models
+node_modules/
+.venv/
+__pycache__/
+*.pyc
+*.mjb
+.pytest_cache/
+.DS_Store
+# Local uploads and newly recorded episodes
+uploads/
+recordings/
+outputs/

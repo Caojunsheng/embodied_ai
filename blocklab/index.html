@@ -1,0 +1,26 @@
+<!doctype html><html lang=zh><meta charset=utf-8><meta name=viewport content="width=device-width,initial-scale=1"><title>Blocklab · 积木实验室</title>
+<style>
+*{box-sizing:border-box}body{margin:0;background:#e8eeef;color:#163435;font:14px system-ui}body,main{height:100dvh}body{display:flex}main{position:relative;flex:1;min-width:0}aside{width:356px;background:#fcfdfc;padding:28px;overflow:auto}h1{font-size:22px;margin:6px 0 28px}b,small{letter-spacing:2px;color:#148072}button,textarea,select{font:inherit;color:inherit;border:1px solid #d9e2df;border-radius:10px;background:white;padding:10px;cursor:pointer}button:hover,.active{background:#dff4eb;border-color:#21937e}textarea{width:100%;height:76px;resize:none;margin:12px 0 6px}#choices,nav{display:grid;grid-template-columns:1fr 1fr;gap:7px}#go{background:#11695f;color:white;width:100%;margin:14px 0}#log{line-height:2.1}header,footer{position:absolute;left:5%;pointer-events:none}header{top:5%;font-size:18px}footer{bottom:4%;color:#526e70}progress{width:100%;accent-color:#148072}canvas{display:block}p{color:#506569}#msg{min-height:22px} @media(max-width:740px){body{flex-direction:column}aside{width:100%;height:46%;padding:15px}h1{display:none}#choices{grid-template-columns:repeat(4,1fr)}button{padding:7px}footer{font-size:11px}}
+a{color:#117467;text-decoration:none}#engine{width:100%;margin-bottom:6px}#engineNote,#via{font-size:12px;color:#467069;line-height:1.6}#extra{padding:10px;border-radius:10px;background:#edf4f4;margin:7px 0;font-size:12px}#extra button{font-size:12px;padding:5px}#oneKey{width:100%;padding:9px;border:1px solid #aed0c7;border-radius:6px}#copyArea{height:128px}#choices{grid-template-columns:repeat(3,1fr);gap:5px}#choices button{padding:7px 3px}#msg{overflow-wrap:anywhere}h1{margin-bottom:16px}textarea{margin-top:7px;cursor:text}button:disabled{opacity:.5}#extra p{margin:0 0 5px}#go{margin-top:10px}
+</style>
+<script type=importmap>{"imports":{"three":"/three"}}</script>
+<main><header><b>BL / 01</b>　机械臂工作台</header><footer>拖动旋转 · 滚轮缩放　 <button style="pointer-events:auto" id=view>复位视角</button></footer></main>
+<aside><small>BLOCKLAB　/　3D</small>　 <a href="/lab/">七轴机械臂实验室 ↗</a><h1>积木实验室</h1><p>快捷示例 · 本地运行</p><div id=choices></div>
+<p style="margin-bottom:6px">自定义造型</p>
+<select id="engine" aria-label="选择规划方式"><option value="local">本地规则 · 免费</option><option value="deepseek">DeepSeek · 自然语言规划</option><option value="openai" hidden>GPT · 自然语言规划</option></select>
+<div id="engineNote">按示例名称匹配，也可逐层输入或粘贴坐标。</div>
+<textarea id=promptBox maxlength="800" placeholder="试试“建一座双塔城楼”或“两根六棱柱，横梁，三个圆锥”"></textarea>
+<div id="extra" hidden>
+<p id="net" role="status"></p>
+<input type="password" id="oneKey" autocomplete="off" spellcheck="false" hidden placeholder="仅供本次调用的 DeepSeek API Key">
+<button id="check">重新检查</button> <button id="copy">复制规划提示词</button> <button id="paste">导入方案</button>
+<textarea hidden id="copyArea" placeholder="粘贴模型返回的 JSON"></textarea>
+<button hidden id="importPlan">校验并搭建</button>
+</div>
+<details><summary style="cursor:pointer;margin-top:10px">12 种积木 · 点击逐层添加</summary>
+<div id=palette style="display:grid;grid-template-columns:repeat(3,1fr);gap:3px"></div>
+<p>从下往上，每层用逗号隔开。同层加数量，如“三个方块”。也可粘贴坐标数组。</p></details>
+<button id=go>▶　开始搭建</button><nav><button id=pause>暂停</button><button id=reset>重置</button></nav>
+<p>执行速度　<select id=speed><option>1</option><option>2</option><option>4</option></select> ×</p>
+<progress id=bar value=0></progress><div id="via"></div><p id=msg></p><div id=log></div></aside>
+<script type=module src="/app.mjs"></script></html>
