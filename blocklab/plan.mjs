@@ -6,15 +6,15 @@ export const examples={
 }
 export const names=['正方体','圆柱体','长方体','拱形体','三角柱','六棱柱','八棱柱','圆台','圆锥','四棱锥','半球顶','斜坡']
 export function plan(rows){
- if(!Array.isArray(rows)||!rows.length||rows.length>20)throw Error('需要 1–20 块积木')
+ if(!Array.isArray(rows)||!rows.length||rows.length>96)throw Error('需要 1–96 块积木')
  const heights={}
  return rows.map(row=>{
  if(!Array.isArray(row)||row.length!==3||!row.every(Number.isInteger))throw Error('坐标格式错误')
  let [i,x,z]=row,w=i===2||i===3?3:1
- if(!names[i]||Math.abs(x)+(w-1)/2>2||Math.abs(z)>2)throw Error('超出工作区')
+ if(!names[i]||Math.abs(x)+(w-1)/2>5||Math.abs(z)>4)throw Error('超出工作区')
  let cells=(w===1?[x]:[x-1,x,x+1]).map(a=>[a,z].join(','))
  let h=cells.map(k=>heights[k]??0),y=Math.max(...h)
- if(y>=5||h[0]!==y||h.at(-1)!==y)throw Error('支撑不足或超过五层')
+ if(y>=7||h[0]!==y||h.at(-1)!==y)throw Error('支撑不足或超过七层')
  cells.forEach(k=>heights[k]=[4,8,9,10,11].includes(i)?Infinity:y+1)
  return {i,x,z,y:y+.5,w}
  })
@@ -45,7 +45,7 @@ export function local(text){
  if(/城楼|城门楼|古城门|拱形城门|瞭望塔.*拱门|拱门.*瞭望塔/.test(s))return examples.古代城楼
  const key=Object.keys(examples).find(k=>s.includes(k))||Object.entries({城堡:'双塔城堡',桥:'高架桥',房子:'小屋',房屋:'小屋',神殿:'神庙',门楼:'尖顶门楼'}).find(([k])=>s.includes(k))?.[1]
  if(key)return examples[key]
- const tower=s.match(/([1-5一二三四五])层.*塔/)
- if(tower)return Array.from({length:Number(tower[1])||'零一二三四五'.indexOf(tower[1])},()=>[5,0,0])
+ const tower=s.match(/([1-7一二三四五六七])层.*塔/)
+ if(tower)return Array.from({length:Number(tower[1])||'零一二三四五六七'.indexOf(tower[1])},()=>[5,0,0])
  throw Error('未识别造型。试试“火箭”或逐层输入“两根圆柱，横梁，圆锥”')
 }

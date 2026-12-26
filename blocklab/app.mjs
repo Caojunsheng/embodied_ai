@@ -1,3 +1,4 @@
+import {recognize} from '/studio/kits.mjs'
 import {instruction} from '/planner.mjs'
 import * as T from 'three'
 import * as C from '/physics'
@@ -10,14 +11,19 @@ renderer.setClearColor(0xe8eeef)
 renderer.shadowMap.enabled=true
 const orbit=new OrbitControls(camera,renderer.domElement)
 orbit.maxPolarAngle=1.53
-orbit.maxDistance=40
-view.onclick=()=>{camera.position.set(6,11,18);orbit.target.set(0,1.7,0);orbit.update()}
+orbit.maxDistance=70
+view.onclick=()=>{
+ const d=Math.max(24,35/camera.aspect)
+ orbit.target.set(-.45,2,0)
+ camera.position.set(.22,.65,1).normalize().multiplyScalar(d).add(orbit.target)
+ orbit.update()
+}
 view.onclick()
-new ResizeObserver(()=>{let {clientWidth:w,clientHeight:h}=main;renderer.setSize(w,h);camera.aspect=w/h;camera.updateProjectionMatrix()}).observe(main)
+new ResizeObserver(()=>{let {clientWidth:w,clientHeight:h}=main;renderer.setSize(w,h);camera.aspect=w/h;camera.updateProjectionMatrix();view.onclick()}).observe(main)
 scene.add(new T.HemisphereLight(0xffffff,0xd8e0ee,2))
 let sun=new T.DirectionalLight(0xfff7e7,2.3)
 sun.position.set(5,13,6);sun.castShadow=true
-Object.assign(sun.shadow.camera,{left:-10,right:10,top:10,bottom:-10})
+Object.assign(sun.shadow.camera,{left:-14,right:14,top:14,bottom:-14})
 sun.shadow.mapSize.set(1024,1024);sun.shadow.bias=-.0004;scene.add(sun)
 const V=(...a)=>new T.Vector3(...a),dark=0x234047,white=0xfafbf7,green=0x159c87
 function mesh(g,c,x=0,y=0,z=0){
@@ -26,12 +32,18 @@ function mesh(g,c,x=0,y=0,z=0){
 }
 const box=(a,b,c,...args)=>mesh(new T.BoxGeometry(a,b,c),...args)
 const cyl=(r,h,...args)=>mesh(new T.CylinderGeometry(r,r,h,40),...args)
-box(12,.45,9,dark,0,-.3,0)
-box(11.96,.1,8.96,white,0,-.05,0)
-box(5.1,.012,5.1,0xcde1dd)
-scene.add(new T.GridHelper(5,5,0x81aca6,0x81aca6).translateY(.012))
+box(18.6,.45,12.6,dark,0,-.3,0)
+box(18.56,.1,12.56,white,0,-.05,0)
+box(11.10,.012,9.10,0xcde1dd)
+const grid=[]
+for(let x=-5.5;x<=5.5;x++)grid.push(V(x,.012,-4.5),V(x,.012,4.5))
+for(let z=-4.5;z<=4.5;z++)grid.push(V(-5.5,.012,z),V(5.5,.012,z))
+scene.add(new T.LineSegments(new T.BufferGeometry().setFromPoints(grid),new T.LineBasicMaterial({color:0x81aca6})))
 const colors=[0xf45840,0x18ac97,0xffb324,0x447cef,0xa679ed,0x00a4cf,0xf6789a,0x6fa234,0xff6233,0x665ce0,0xffad12,0x17b99a]
-const stock=[[-4,2],[-4,0],[4.17,1.6],[4.17,-1],[-4,-2],[-5.35,-2],[-5.35,0],[-5.35,2],[3,3.35],[4.3,3.35],[5.45,3.35],[4,-3]]
+const dock=[-7.36,0]
+box(3.44,.044,1.92,dark,dock[0],0,0)
+box(3.24,.036,1.74,0xd1e1de,dock[0],.01,0)
+for(const sign of [-1,1])box(.88,.028,.095,green,dock[0],.024,sign*.8)
 function block(i){
  let c=colors[i]
  if(i>=5&&i<=9){
@@ -48,14 +60,18 @@ function block(i){
  else{s.moveTo(-1.49,-.5);s.lineTo(-.8,-.5);s.absarc(0,-.5,.8,Math.PI,0,true);s.lineTo(1.49,-.5);s.lineTo(1.49,.5);s.lineTo(-1.49,.5)}
  return mesh(new T.ExtrudeGeometry(s,{depth:.98,bevelEnabled:false}).translate(0,0,-.49),c)
 }
-const supplies=[];stock.forEach(([x,z],i)=>{box(i===2||i===3?3.32:1.1,.035,1.4,0xd1dadd,x,0,z);(supplies[i]=block(i)).position.set(x,.52,z)})
-const base=V(0,1,-3.55),home=V(0,3,-2.8)
-cyl(.82,.3,dark,0,.15,-3.55);cyl(.6,.65,white,0,.62,-3.55);cyl(.61,.09,green,0,.79,-3.55)
+const supplies=colors.map((_,i)=>{
+ const m=block(i)
+ m.position.set(dock[0],.53,dock[1])
+ return m
+})
+const base=V(0,1,-5.4),home=V(dock[0],3.2,dock[1])
+cyl(.82,.3,dark,0,.15,-5.4);cyl(.6,.65,white,0,.62,-5.4);cyl(.61,.09,green,0,.79,-5.4)
 const links=[.24,.19].map(r=>cyl(r,1,white)),joints=[.43,.36,.27].map(r=>mesh(new T.SphereGeometry(r,28,18),dark))
 const palm=box(.56,.18,1.42,green),fingers=[-1,1].map(()=>box(.22,.77,.07,dark))
 function arm(p,closed=false){
  let wrist=p.clone().add(V(0,.92,0)),d=wrist.clone().sub(base)
- let elbow=base.clone().lerp(wrist,.5).addScaledVector(V(-d.x*d.y,d.x*d.x+d.z*d.z,-d.z*d.y).normalize(),Math.sqrt(Math.max(0,25-d.lengthSq()/4)))
+ let elbow=base.clone().lerp(wrist,.5).addScaledVector(V(-d.x*d.y,d.x*d.x+d.z*d.z,-d.z*d.y).normalize(),Math.sqrt(Math.max(0,49-d.lengthSq()/4)))
  let pts=[base,elbow,wrist]
  pts.forEach((q,i)=>joints[i].position.copy(q))
  links.forEach((l,i)=>{let v=pts[i+1].clone().sub(pts[i]);l.scale.y=v.length();l.position.copy(pts[i]).lerp(pts[i+1],.5);l.quaternion.setFromUnitVectors(V(0,1,0),v.normalize())})
@@ -64,12 +80,12 @@ function arm(p,closed=false){
 }
 let world,placed=[],tasks=[],index,time,running,paused,item,version=0
 function clear(){
- supplies.forEach(m=>m.visible=true);version++;running=paused=false;pause.textContent='暂停';bar.value=0;arm(home)
+ supplies.forEach(m=>m.visible=false);version++;running=paused=false;pause.textContent='暂停';bar.value=0;arm(home)
  for(let m of [...placed.map(a=>a.m),item])if(m){scene.remove(m);m.geometry.dispose();m.material.dispose()}
  item=null;placed=[];index=time=0
  world=new C.World({gravity:new C.Vec3(0,-9.81,0)})
  world.solver.iterations=24
- world.addBody(new C.Body({shape:new C.Box(new C.Vec3(6,.1,4.5)),position:new C.Vec3(0,-.1,0)}))
+ world.addBody(new C.Body({shape:new C.Box(new C.Vec3(9.3,.1,6.3)),position:new C.Vec3(0,-.1,0)}))
 }
 function release(m,{i,x,y,z,w}){
  let b=new C.Body({mass:w,position:new C.Vec3(x,y+.025,z)})
@@ -86,6 +102,7 @@ function release(m,{i,x,y,z,w}){
  world.addBody(b);placed.push({m,b});item=null
 }
 function show(){
+ supplies.forEach((m,i)=>m.visible=i===tasks[index]?.i)
  log.replaceChildren(...tasks.map(({i,x,z},j)=>{
  let el=document.createElement('div');el.style.color=j===index?'#147a69':'#728380'
  el.textContent=(j<index?'✓ ':j===index?'▸ ':'　')+(j+1)+'　'+names[i]+'　('+x+', '+z+')';return el
@@ -105,10 +122,15 @@ pause.onclick=()=>{if(running){paused=!paused;pause.textContent=paused?'继续':
 let config={},online=false,checking=0,working=false
 const ui=id=>document.getElementById(id)
 const engine=ui('engine'),note=ui('engineNote'),net=ui('net'),extra=ui('extra'),oneKey=ui('oneKey')
+function isPrecision(text){
+ const options=recognize(text)
+ return options&&(options.kit==='bridge'||/精细|精密|细节|微缩|海湾灯塔/.test(text))?options:null
+}
 function ready(){
  const remote=engine.value==='deepseek' && promptBox.value.trim()
+ const precision=engine.value==='local'&&isPrecision(promptBox.value)
  go.disabled=working||!!(remote&&!online)
- go.textContent=working?'模型规划中…':remote?'DeepSeek 规划并搭建':'▶　开始搭建'
+ go.textContent=working?'模型规划中…':remote?'DeepSeek 规划并搭建':precision?'打开精细装配 ↗':'▶　开始搭建'
 }
 async function checkNetwork(){
  const id=++checking
@@ -154,6 +176,11 @@ fetch('/status').then(r=>r.json()).then(data=>{
 }).catch(()=>{})
 go.onclick=async()=>{
  if(working)return
+ const options=engine.value==='local'&&isPrecision(promptBox.value)
+ if(options){
+   location.assign('/studio/?'+new URLSearchParams(options))
+   return
+ }
  clear();log.replaceChildren();via.textContent=''
  let id=version,text=promptBox.value.trim(),provider=engine.value
  try{
@@ -179,18 +206,20 @@ go.onclick=async()=>{
 function step(dt){
  let t=tasks[index]
  if(t){
- let [x,z]=stock[t.i],a=V(x,.52,z),b=V(t.x,t.y+.025,t.z)
- const high=p=>V(p.x,5.75,p.z)
- let path=[home,high(a),a,high(a),high(b),b,high(b),home]
+ let [x,z]=dock,a=V(x,.53,z),b=V(t.x,t.y+.025,t.z)
+ const high=p=>V(p.x,7.92,p.z)
+ let path=[index?high(a):home,high(a),a,high(a),high(b),b,high(b),high(a)]
  let n=Math.floor(time),u=time-n,p=path[n].clone().lerp(path[n+1],u*u*(3-2*u))
- if(n>=2&&n<5){supplies[t.i].visible=n>=3;item??=block(t.i);item.position.copy(p)}
+ if(n>=2&&n<5){supplies[t.i].visible=false;item??=block(t.i);item.position.copy(p)}
  if(n>=5&&item)release(item,t)
  arm(p,!!item)
  msg.textContent=(index+1)+' / '+tasks.length+'　'+['接近','下探','抓取','搬运','放置','松开','返回'][n]+' · '+names[t.i]
  time+=dt*2
  if(time>=7){time=0;index++;show()}
- }else if((time+=dt)>1){
- running=false
+ }else if((time+=dt)<=1){
+ arm(V(dock[0],7.92,dock[1]).lerp(home,time*time*(3-2*time)))
+ }else{
+ running=false;arm(home)
  let bad=placed.filter(({b},i)=>{let t=tasks[i];return b.position.distanceTo(new C.Vec3(t.x,t.y,t.z))>.13||Math.abs(b.quaternion.w)<.99})
  msg.textContent=bad.length?'有 '+bad.length+' 块偏移，请检查结构':'搭建完成 · '+placed.length+' 块位置正常'
  }

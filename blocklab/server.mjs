@@ -11,6 +11,8 @@ if(existsSync('.env'))process.loadEnvFile()
 const lab=fileURLToPath(new URL('../embodied/',import.meta.url))
 const files={'/':'index.html','/app.mjs':'app.mjs','/plan.mjs':'plan.mjs','/planner.mjs':'planner.mjs','/three':'node_modules/three/build/three.module.js','/orbit':'node_modules/three/examples/jsm/controls/OrbitControls.js','/physics':'node_modules/cannon-es/dist/cannon-es.js','/lab':'../embodied/index.html','/lab/':'../embodied/index.html'}
 for(const f of ['viewer.mjs','panda.bin','panda.json','results.json','sample.mp4'])files['/lab/'+f]='../embodied/'+f
+files['/studio']=files['/studio/']='studio/index.html'
+for(const f of ['design.mjs','kits.mjs','model.mjs','viewer.mjs'])files['/studio/'+f]='studio/'+f
 const compressed=new Map()
 let live=0,aiBusy=false
 function rollout(body){

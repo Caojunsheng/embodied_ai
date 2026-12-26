@@ -10,6 +10,8 @@
 
 ## 积木实验室
 
+- [金门大桥装配课](../blocklab/studio/README.md) · [GLB 模型](../blocklab/studio/golden-gate.glb) · [可导入图纸](../blocklab/studio/golden-gate.json)
+- [全景](../blocklab/studio/golden-gate.png) · [特写](../blocklab/studio/tower.png) · [分组拆解](../blocklab/studio/disassembled.png) · [手机界面](../blocklab/studio/bridge-mobile.png) · [灯塔](../blocklab/studio/lighthouse.png)
 - [双塔城堡截图](../blocklab/castle.png) · [古代城楼截图](../blocklab/gate.png) · [DeepSeek 断网与手动导入示例](../blocklab/deepseek.png)
 - [搭建规则与预设](../blocklab/plan.mjs) · [规划提示词](../blocklab/planner.mjs) · [服务商适配](../blocklab/provider.mjs) · [网页仿真](../blocklab/app.mjs)
 - [模型接口测试](../blocklab/test_provider.mjs) · [搭建回归测试](../blocklab/test.py) · [导入测试](../blocklab/smoke.py)

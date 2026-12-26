@@ -2,10 +2,16 @@
 <style>
 *{box-sizing:border-box}body{margin:0;background:#e8eeef;color:#163435;font:14px system-ui}body,main{height:100dvh}body{display:flex}main{position:relative;flex:1;min-width:0}aside{width:356px;background:#fcfdfc;padding:28px;overflow:auto}h1{font-size:22px;margin:6px 0 28px}b,small{letter-spacing:2px;color:#148072}button,textarea,select{font:inherit;color:inherit;border:1px solid #d9e2df;border-radius:10px;background:white;padding:10px;cursor:pointer}button:hover,.active{background:#dff4eb;border-color:#21937e}textarea{width:100%;height:76px;resize:none;margin:12px 0 6px}#choices,nav{display:grid;grid-template-columns:1fr 1fr;gap:7px}#go{background:#11695f;color:white;width:100%;margin:14px 0}#log{line-height:2.1}header,footer{position:absolute;left:5%;pointer-events:none}header{top:5%;font-size:18px}footer{bottom:4%;color:#526e70}progress{width:100%;accent-color:#148072}canvas{display:block}p{color:#506569}#msg{min-height:22px} @media(max-width:740px){body{flex-direction:column}aside{width:100%;height:46%;padding:15px}h1{display:none}#choices{grid-template-columns:repeat(4,1fr)}button{padding:7px}footer{font-size:11px}}
 a{color:#117467;text-decoration:none}#engine{width:100%;margin-bottom:6px}#engineNote,#via{font-size:12px;color:#467069;line-height:1.6}#extra{padding:10px;border-radius:10px;background:#edf4f4;margin:7px 0;font-size:12px}#extra button{font-size:12px;padding:5px}#oneKey{width:100%;padding:9px;border:1px solid #aed0c7;border-radius:6px}#copyArea{height:128px}#choices{grid-template-columns:repeat(3,1fr);gap:5px}#choices button{padding:7px 3px}#msg{overflow-wrap:anywhere}h1{margin-bottom:16px}textarea{margin-top:7px;cursor:text}button:disabled{opacity:.5}#extra p{margin:0 0 5px}#go{margin-top:10px}
+#precision{display:flex;align-items:center;justify-content:space-between;gap:6px;padding:12px;border:1px solid #c8dfda;background:#edf7f4;border-radius:12px;font-weight:600;margin:12px 0}
+#precision:hover{border-color:#21937e}#precision span{font-size:12px;font-weight:500;color:#416b6c}
+#precision strong{color:#d14d27}.dock{font-size:13px;letter-spacing:0;display:block;margin-top:7px;color:#446461}
+@media(max-width:740px){main{height:54%;flex:0 0 54%}#precision{margin:6px 0}header{font-size:15px}}
 </style>
 <script type=importmap>{"imports":{"three":"/three"}}</script>
-<main><header><b>BL / 01</b>　机械臂工作台</header><footer>拖动旋转 · 滚轮缩放　 <button style="pointer-events:auto" id=view>复位视角</button></footer></main>
-<aside><small>BLOCKLAB　/　3D</small>　 <a href="/lab/">七轴机械臂实验室 ↗</a><h1>积木实验室</h1><p>快捷示例 · 本地运行</p><div id=choices></div>
+<main><header><b>BL / 01</b>　机械臂工作台<small class="dock">11 × 9 格　·　左侧按需供料</small></header><footer>拖动旋转 · 滚轮缩放　 <button style="pointer-events:auto" id=view>复位视角</button></footer></main>
+<aside><small>BLOCKLAB　/　3D</small>　 <a href="/lab/">七轴机械臂实验室 ↗</a><h1>积木实验室</h1>
+<a href="/studio/" id="precision"><strong>精细装配</strong><span>金门大桥 · 8,037 件</span> ↗</a>
+<p>快捷示例 · 本地运行</p><div id=choices></div>
 <p style="margin-bottom:6px">自定义造型</p>
 <select id="engine" aria-label="选择规划方式"><option value="local">本地规则 · 免费</option><option value="deepseek">DeepSeek · 自然语言规划</option><option value="openai" hidden>GPT · 自然语言规划</option></select>
 <div id="engineNote">按示例名称匹配，也可逐层输入或粘贴坐标。</div>

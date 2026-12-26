@@ -16,7 +16,7 @@ const res=await generate(data,async (url,init)=>{
 })
 assert.deepEqual(res.blocks,good)
 assert.equal(calls,2)
-await assert.rejects(generate(data,async()=>response([[1,5,0]])),/校验/)
+await assert.rejects(generate(data,async()=>response([[1,6,0]])),/校验/)
 for(const status of [401,402,403,429])await assert.rejects(generate(data,async()=>new Response(data.temporary,{status})),e=>!e.message.includes(data.temporary))
 assert.equal(await reachable(async()=>new Response('',{status:401})),true)
 assert.equal(await reachable(async()=>{throw Error()}),false)

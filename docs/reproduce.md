@@ -20,7 +20,7 @@ embodied/.venv/bin/python scripts/check.py
 | 04 | 样片测得左蓝右红、103 mm，末帧被遮挡后拒绝执行 |
 | 05 | 两个逆解误差都小于 0.1 mm，点模型的直达和绕行间隙分别为 −35 和 43.34 mm |
 | 06 | 6 组调度断言通过，已放梁但丢失一侧支撑时返回 STOP |
-| 07 | 结构校验与模拟服务商响应测试通过，未调用付费模型 |
+| 07 | 结构校验、模拟服务商响应、36 组套件设置及 8,037 件 GLB 回读测试通过，未调用付费模型 |
 | 08 | 得到两条样本，动作分别为搬运与张爪重试 |
 | 09 | 三种任务各 11 条完整记录，全部通过 |
 
@@ -47,6 +47,7 @@ PORT=3211 node --use-env-proxy --use-system-ca blocklab/server.mjs
 export LAB_URL=http://127.0.0.1:3211
 python blocklab/test.py
 python blocklab/smoke.py
+python blocklab/test_studio.py
 python embodied/ui_test.py
 ```
 
