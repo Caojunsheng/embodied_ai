@@ -32,7 +32,7 @@ with sync_playwright() as pw:
         assert '指令已计算' in page.inner_text('#info')
     page.get_by_text('视频示范',exact=True).click()
     page.click('#sample')
-    page.locator("#sample:enabled").wait_for()
+    page.locator("#info").filter(has_text="已识别").wait_for()
     print('video',page.inner_text('#info'))
     page.screenshot(path=shots/'sample.png')
     assert '左蓝右红' in page.inner_text('#info')
