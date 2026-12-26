@@ -1,0 +1,110 @@
+<!doctype html>
+<html lang="zh-CN">
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width,initial-scale=1">
+<title>第一课 · 抓取反馈对照</title>
+<style>
+:root{--background:#fff;--foreground:#163436;--viz-series-1:#0c7394;--viz-series-2:#83611d;--red:#d6402f;--border:#cbdad9}
+*{box-sizing:border-box}body{background:var(--background);color:var(--foreground);margin:0 auto;max-width:760px;padding:20px;font:16px/1.6 system-ui,sans-serif}h3{margin:0}.viz-controls{display:flex;flex-wrap:wrap;gap:6px}
+button{border:1px solid var(--border);border-radius:9px;padding:10px 12px;font:inherit;background:var(--background);color:inherit;cursor:pointer}
+button[aria-pressed=true]{background:var(--foreground);color:var(--background)}
+.tabular-nums{font-variant-numeric:tabular-nums}.text-small{font-size:14px}footer{font-size:13px;margin-top:12px}
+@media(prefers-color-scheme:dark){:root{--background:#14252b;--foreground:#e5f6f3;--viz-series-1:#84c7e9;--viz-series-2:#f9c566;--red:#ff7363;--border:#517581}}
+</style>
+<body>
+<section id="grasp-logic">
+<style>
+#grasp-logic {--tool:var(--viz-series-1);--goal:var(--viz-series-2);display:grid;gap:12px}
+#grasp-logic .t-row{display:flex;gap:12px;flex-wrap:wrap;justify-content:space-between;align-items:baseline}
+#grasp-logic svg{display:block;width:100%;font-family:inherit;overflow:visible}
+#grasp-logic .readouts{display:flex;gap:6px 18px;flex-wrap:wrap;align-items:baseline}
+#grasp-logic .next{padding:8px 0;border-top:1px solid var(--border);font-weight:500}
+#grasp-logic .data-val{font-weight:500;white-space:nowrap}
+</style>
+<h3>搬运红方块 · MuJoCo 实验对照</h3>
+<div class="viz-controls" role="group" aria-label="场景">
+<button type="button" class="btn" data-run="0">定位准确</button>
+<button type="button" class="btn" data-run="1">抓偏后继续</button>
+<button type="button" class="btn" data-run="2">抓偏后重试</button>
+</div>
+<div class="t-row text-small"><span id="grasp-offset"></span><span class="tabular-nums" id="grasp-time"></span></div>
+<svg id="grasp-svg" role="img" aria-label="夹爪、红方块和放置目标的相对位置"></svg>
+<div class="viz-controls" role="group" aria-label="动作检查点">
+<button type="button" class="btn" data-at="0">闭合</button>
+<button type="button" class="btn" data-at="1">提起</button>
+<button type="button" class="btn" data-at="2">下一步</button>
+<button type="button" class="btn" data-at="3">验收</button>
+</div>
+<div class="readouts text-small tabular-nums" id="grasp-measure"></div>
+<div class="next" aria-live="polite" id="grasp-next"></div>
+<script>
+(()=>{
+const root=document.getElementById('grasp-logic')
+const el=k=>root.querySelector('#grasp-'+k)
+const svg=el('svg')
+const standard=[
+ [5.76,386,-215,21,386,-215,20,39.98,2,'夹爪已接触 · 提起复核'],
+ [7.68,385.97,-214.99,149.95,385.97,-215.14,149.05,39.98,2,'抓取通过 → 搬运'],
+ [9.60,445.97,-.04,149.95,445.97,-.24,149.04,39.98,2,'目标正上方 → 放低并释放'],
+ [16.36,446,0,150,445.99,-.05,20,75,0,'通过 · 方块中心误差 0.05 mm']]
+const missed=[
+ [5.76,385.99,-155,21.01,386,-215,20,17,0,'夹爪已合拢 · 未接触方块'],
+ [7.68,386.01,-155,149.99,386,-215,20,17,0,'跳过抓取检查 → 继续搬运'],
+ [9.60,446,-.02,150,386,-215,20,17,0,'夹爪到达目标上方 · 方块仍在原位'],
+ [16.36,446,0,150,386,-215,20,75,0,'失败 · 方块中心误差 223.22 mm']]
+const retry=[missed[0],[...missed[1].slice(0,9),'抓取没通过 → 张爪、重新定位'],
+ [17.28,385.97,-214.99,149.96,385.97,-215.14,149.08,39.98,2,'第二次提起通过 → 搬运'],
+ [25.96,446,0,150,445.92,-.11,20,75,0,'通过 · 方块中心误差 0.13 mm']]
+const paths=[standard,missed,retry]
+let run=1,at=1
+const fg='var(--foreground)',bg='var(--background)',tool='var(--tool)',goal='var(--goal)',red='var(--red)'
+const tint=(c,p)=>'color-mix(in srgb,'+c+' '+p+'%,'+bg+')'
+function render(){
+ const [sec,x,y,z,X,Y,Z,w,c,msg]=paths[run][at]
+ const W=Math.max(260,Math.round(svg.getBoundingClientRect().width||560))
+ const s=Math.min(1.31,W/377),H=Math.round(206*s+64),base=H-53
+ svg.setAttribute('height',H)
+ svg.setAttribute('viewBox',[0,0,W,H].join(' '))
+ const point=(x,y,z)=>[W/2+s*(y+107.5-(x-416)*.43),base+s*((x-416)*.32-z*.86)]
+ const polygon=(p,f,st,dash='')=>'<polygon points="'+p.map(v=>v.join(',')).join(' ')+'" fill="'+f+'" stroke="'+st+'" stroke-width="1" stroke-dasharray="'+dash+'" stroke-linejoin="round"/>'
+ const line=(a,b,color,dash='')=>'<line x1="'+a[0]+'" y1="'+a[1]+'" x2="'+b[0]+'" y2="'+b[1]+'" stroke="'+color+'" stroke-dasharray="'+dash+'"/>'
+ const label=(p,t)=>'<text x="'+p[0]+'" y="'+p[1]+'" fill="'+fg+'" font-size="12" text-anchor="middle">'+t+'</text>'
+ const square=(a,b,h,d,l)=>[point(a-d/2,b-l/2,h),point(a-d/2,b+l/2,h),point(a+d/2,b+l/2,h),point(a+d/2,b-l/2,h)]
+ function brick(a,b,h,d,l,height,color){
+   const lo=square(a,b,h,d,l),hi=square(a,b,h+height,d,l)
+   return polygon([lo[0],lo[3],hi[3],hi[0]],tint(color,64),color)+polygon([lo[3],lo[2],hi[2],hi[3]],tint(color,83),color)+polygon(hi,tint(color,38),color)
+ }
+ let out=polygon(square(416,-107.5,0,166,292),tint(fg,3),tint(fg,20))
+ for(let i=-225;i<=25;i+=25)out+=line(point(333,i,0),point(499,i,0),tint(fg,8))
+ for(let i=350;i<=475;i+=25)out+=line(point(i,-253.5,0),point(i,38.5,0),tint(fg,8))
+ out+=polygon(square(386,-215,0,43,43),'none',tint(fg,42),'3 3')
+ out+=polygon(square(446,0,0,52,52),tint(goal,17),goal,'4 3')
+ out+=label([point(386,-215,0)[0]-4,H-6],'起点')+label([point(446,0,0)[0],H-6],'目标区')
+ out+=line(point(x,y,0),point(x,y,z),tint(tool,68),'3 3')
+ out+=brick(x-w/2-4,y,z-9,8,16,47,tool)
+ out+=brick(X,Y,Z-20,40,40,40,red)
+ out+=brick(x+w/2+4,y,z-9,8,16,47,tool)
+ out+=brick(x,y,z+38,92,25,12,tool)+brick(x,y,z+50,25,17,15,tool)
+ const p=point(x,y,z+65)
+ out+=label([p[0],p[1]-13],'夹爪')
+ svg.innerHTML=out
+ svg.setAttribute('aria-label','夹爪高度 '+Math.round(z)+' 毫米，方块中心高度 '+Math.round(Z)+' 毫米。'+msg)
+ el('offset').textContent=run===0?'首次定位准确':'首次定位偏差 +60 mm（Y 轴）'
+ el('time').textContent=sec.toFixed(2)+' s'
+ el('measure').innerHTML=[['接触',c+' / 2 指'],['实际开度',w.toFixed(2)+' mm'],['夹爪高度',Math.round(z)+' mm'],['方块中心高度',Math.round(Z)+' mm']].map(a=>'<span>'+a[0]+' <span class="data-val">'+a[1]+'</span></span>').join('')
+ el('next').textContent=msg
+ root.querySelectorAll('[data-run]').forEach(b=>b.setAttribute('aria-pressed',String(+b.dataset.run===run)))
+ root.querySelectorAll('[data-at]').forEach(b=>b.setAttribute('aria-pressed',String(+b.dataset.at===at)))
+}
+root.querySelectorAll('button').forEach(b=>b.onclick=()=>{
+ if(b.hasAttribute('data-run'))run=+b.dataset.run
+ else at=+b.dataset.at
+ render()
+})
+render()
+new ResizeObserver(()=>render()).observe(svg)
+})()
+</script>
+</section>
+<footer>基于三组仿真记录的关键帧示意。夹爪以简化几何绘制，数值与 runs.json 对应。</footer>
+</body></html>
