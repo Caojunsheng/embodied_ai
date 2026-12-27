@@ -6,6 +6,8 @@
 
 [风车搭建录像](evidence/arm-windmill.mp4) · [DeepSeek 风车图纸](windmill.json) · [213 件动作表](evidence/motions.json) · [风车 GLB](evidence/arm-windmill.glb) · [第七课](../lessons/07-planning/README.md)
 
+[天坛祈年殿对比](temple/README.md) · [同角度成品](temple/comparison.png) · [机械臂装配中](temple/arm.png)　点“试搭作品”里的“天坛对比”，可直接切换 DeepSeek 与 Codex 图纸并逐件重放。
+
 ## 从一句话到一次搭建
 
 1. 保持规划方式为 DeepSeek，描述一个想搭建的物体。可以指定朝向、主色、外形和几处标志性细节。例如“搭建一座荷兰风车磨坊，圆形白塔身，朱红色锥形屋顶，正面四片交叉的木质风车叶片，有小窗、门和绿色草地。要精致立体，叶片在最前方，结构左右对称。”

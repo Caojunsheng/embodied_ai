@@ -25,6 +25,8 @@ for (const f of ['viewer.mjs', 'panda.bin', 'panda.json', 'results.json', 'sampl
 for (const f of ['assembly.mjs', 'samples.mjs', 'bus.json', 'windmill.json']) files['/' + f] = f
 for (const f of ['design.mjs', 'kits.mjs', 'model.mjs', 'viewer.mjs'])
   files['/studio/' + f] = 'studio/' + f
+files['/temple/hall.mjs'] = 'temple/hall.mjs'
+files['/temple/deepseek.json'] = 'temple/deepseek.json'
 const compressed = new Map()
 let live = 0,
   aiBusy = false

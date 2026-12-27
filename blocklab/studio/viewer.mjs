@@ -115,6 +115,11 @@ export function workcell(host) {
     return { jaw, pad }
   })
 
+  // Keep the arm visible during every placement and in the workbench overview.
+  function inspection(finished) {
+    const showArm = !(finished && model?.comparison && (view === 1 || view === 2))
+    for (const piece of [...links, ...joints, hand]) piece.visible = showArm
+  }
   function arm(pos, closed = 0, width = 0.78, height = 0.68, q = new T.Quaternion()) {
     const gap = 0.15 * (1 - closed)
     const thickness = Math.max(0.035, Math.min(0.105, width * 0.21))
@@ -174,6 +179,7 @@ export function workcell(host) {
     model = null
     active = -1
     visible = 0
+    inspection(false)
     arm(home)
     draw()
   }
@@ -219,6 +225,7 @@ export function workcell(host) {
     draw()
   }
   function animate(index, fraction = 0) {
+    inspection(index === model.parts.length)
     if (index === model.parts.length) {
       show(index)
       active = -1
@@ -246,6 +253,7 @@ export function workcell(host) {
   }
   function frame(v = view) {
     view = v
+    inspection(active < 0)
     const a = camera.aspect
     const height = model ? model.clearance - 1.52 : 4
     const center = V(0.68, height / 2, 0)
@@ -258,7 +266,12 @@ export function workcell(host) {
       Math.max(19, 26 / a),
       Math.max(7.6, 9 / a)
     ][v]
-    camera.position.copy(dir.normalize().multiplyScalar(distance)).add(center)
+    if (model?.comparison && (v === 1 || v === 2)) {
+      center.set(0.85, v === 1 ? 1.87 : 1.6, 0.22)
+      const angle = v === 1 ? V(0.31, 0.32, 1) : V(0, 1, 0.0001)
+      const reach = Math.max(v === 1 ? 16.55 : 21, 19 / a)
+      camera.position.copy(angle.normalize().multiplyScalar(reach)).add(center)
+    } else camera.position.copy(dir.normalize().multiplyScalar(distance)).add(center)
     orbit.target.copy(center)
     orbit.update()
     draw()

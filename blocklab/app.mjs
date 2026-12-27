@@ -1,4 +1,6 @@
 import * as T from 'three'
+import { prayerHall } from './temple/hall.mjs'
+import templeDS from './temple/deepseek.json' with { type: 'json' }
 import * as C from '/physics'
 import { examples, names, plan, local } from './plan.mjs'
 import { workcell } from './studio/viewer.mjs'
@@ -269,6 +271,12 @@ bind('views', selectView)
 $('plus').onclick = () => cell.zoom(0.8)
 $('minus').onclick = () => cell.zoom(1.25)
 function updateHeading(name, detail, description) {
+  $('templePanel').hidden = !model?.comparison
+  if (!model?.comparison && new URL(location.href).searchParams.has('temple')) {
+    const url = new URL(location.href)
+    url.searchParams.delete('temple')
+    history.replaceState(null, '', url)
+  }
   $('title').textContent = name
   $('meta').textContent = detail
   via.textContent =
@@ -307,13 +315,14 @@ function choose(k, play = false) {
 }
 function load(spec, description, play = true, k = '', prepared = null) {
   const assembled = prepared || assemble(spec, density)
+  const preserveView = model?.comparison && assembled.comparison && !play && index === model.parts.length
   clear()
   selected = k
   design = spec
   model = assembled
   source = description
   cell.mount(model)
-  selectView(0)
+  if (!preserveView) selectView(model.comparison && !play ? 1 : 0)
   updateHeading(
     model.name,
     fmt(model.parts.length) + ' 件 · ' + model.groups.length + ' 个步骤组',
@@ -348,6 +357,38 @@ function quick(k, play = true) {
   )
 }
 buttons('quick', Object.keys(samples), (k) => quick(k))
+const templeKeys = ['deepseek', 'codex']
+function compareTemple(key, play = false, first = false) {
+  const n = templeKeys.indexOf(key)
+  if (n < 0) return
+  if (first) {
+    density = 3
+    active('density', 2)
+  }
+  const spec = n === 0 ? structuredClone(templeDS) : prayerHall()
+  const job = assemble(spec, density)
+  job.comparison = key
+  const author = n === 0 ? 'DeepSeek' : 'Codex'
+  load(spec, author + ' · 天坛对比 · 95 条指令', play, '', job)
+  $('title').textContent = '祈年殿 · ' + author
+  $('compareNote').textContent =
+    n === 0
+      ? 'deepseek-flash 对“搭建一个北京天坛”的重新生成结果。观察台基和金色檐口的轮廓。'
+      : 'Codex 编写的参数化图纸。观察三层圆台、蓝瓦檐口和沿墙排列的窗格。'
+  active('templeSwitch', n)
+  const url = new URL(location.href)
+  url.searchParams.set('temple', key)
+  history.replaceState(null, '', url)
+}
+const entry = document.createElement('button')
+entry.id = 'templeEntry'
+entry.textContent = '天坛对比'
+entry.onclick = () => {
+  compareTemple('codex', false, true)
+  document.querySelector('aside').scrollTop = 0
+}
+$('quick').append(entry)
+bind('templeSwitch', (i) => compareTemple(templeKeys[i]))
 buttons('choices', Object.keys(examples), (k) => choose(k, true))
 buttons('palette', names, (k) => {
   if (engine.value !== 'local') {
@@ -367,9 +408,14 @@ bind('density', (i) => {
   const old = density
   density = i + 1
   try {
-    if (model && (!promptBox.value.trim() || lastQuery?.text === promptBox.value.trim()) && !working) {
+    if (
+      model &&
+      (model.comparison || !promptBox.value.trim() || lastQuery?.text === promptBox.value.trim()) &&
+      !working
+    ) {
       const preview = index === model.parts.length
-      if (Object.hasOwn(samples, selected)) quick(selected, !preview)
+      if (model.comparison) compareTemple(model.comparison, !preview)
+      else if (Object.hasOwn(samples, selected)) quick(selected, !preview)
       else load(design, source, !preview)
     }
   } catch (e) {
@@ -414,6 +460,7 @@ function jump(n) {
   controls()
 }
 function start(n) {
+  if (model.comparison) selectView(0)
   jump(n)
   paused = false
   running = true
@@ -478,7 +525,10 @@ $('finish').onclick = () => {
 }
 $('one').onclick = () => {
   if (!model) return
-  if (index === model.parts.length) jump(0)
+  if (index === model.parts.length) {
+    if (model.comparison) selectView(0)
+    jump(0)
+  }
   stopAt = index + 1
   running = true
   paused = false
@@ -682,9 +732,10 @@ async function run(force = false) {
       return
     }
     if (provider === 'local') {
+      if (text.startsWith('{') || text.startsWith('[')) return imported(text)
+      if (/天坛|祈年殿/.test(text)) return compareTemple('codex', true)
       const key = sampleName(text)
       if (key) quick(key)
-      else if (text.startsWith('{') || text.startsWith('[')) imported(text)
       else {
         selected = ''
         classic(local(text), '自定义积木', '本地规则 · 未请求模型')
@@ -730,6 +781,8 @@ async function run(force = false) {
 }
 go.onclick = () => run()
 $('reload').onclick = () => run(true)
-quick('古代城楼', false)
+const initialTemple = new URL(location.href).searchParams.get('temple')
+if (templeKeys.includes(initialTemple)) compareTemple(initialTemple, false, true)
+else quick('古代城楼', false)
 $('fail').hidden = true
 engine.onchange()

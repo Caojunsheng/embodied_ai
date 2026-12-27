@@ -1,0 +1,94 @@
+{
+  "deepseek": {
+    "commands": 95,
+    "rings": 0,
+    "counts": [
+      470,
+      723,
+      1273
+    ],
+    "groups": [
+      {
+        "name": "底座台基",
+        "count": 253
+      },
+      {
+        "name": "一层台基与栏杆",
+        "count": 86
+      },
+      {
+        "name": "二层台基与栏杆",
+        "count": 99
+      },
+      {
+        "name": "三层台基与栏杆",
+        "count": 86
+      },
+      {
+        "name": "一层殿身与门窗",
+        "count": 244
+      },
+      {
+        "name": "一层重檐",
+        "count": 261
+      },
+      {
+        "name": "二层殿身",
+        "count": 80
+      },
+      {
+        "name": "二层重檐",
+        "count": 118
+      },
+      {
+        "name": "三层殿身与宝顶",
+        "count": 46
+      }
+    ],
+    "joins": 14,
+    "duplicates": 0,
+    "worst": 0
+  },
+  "codex": {
+    "commands": 95,
+    "rings": 80,
+    "counts": [
+      5035,
+      5268,
+      5674
+    ],
+    "groups": [
+      {
+        "name": "三层汉白玉台基",
+        "count": 1342
+      },
+      {
+        "name": "御路与正阶",
+        "count": 63
+      },
+      {
+        "name": "朱漆柱网与隔扇门",
+        "count": 1036
+      },
+      {
+        "name": "下檐与青绿斗拱",
+        "count": 948
+      },
+      {
+        "name": "二层彩画与中檐",
+        "count": 1128
+      },
+      {
+        "name": "三层檐座与攒尖顶",
+        "count": 1152
+      },
+      {
+        "name": "鎏金宝顶",
+        "count": 5
+      }
+    ],
+    "joins": 0,
+    "duplicates": 0,
+    "worst": 0
+  }
+}
