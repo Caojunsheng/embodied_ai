@@ -1,3 +1,4 @@
+import { review as refine } from './refine/review.mjs'
 import { armBrief, assemble } from './assembly.mjs'
 import { brief, compile } from './studio/design.mjs'
 import { plan } from './plan.mjs'
@@ -14,8 +15,10 @@ export async function reachable(request = fetch) {
   }
 }
 export async function generate(
-  { provider, text, temporary, precision = false, arm = false, density = 2 },
-  request = fetch
+  { provider, text, temporary, precision = false, arm = false, density = 2, review = false },
+  request = fetch,
+  progress = () => {},
+  signal
 ) {
   if (!['deepseek', 'openai'].includes(provider)) throw Error('未知规划器')
   if (typeof text !== 'string' || !text.trim() || text.length > 800)
@@ -43,7 +46,8 @@ export async function generate(
   }
   if (ds && (model.startsWith('deepseek-v4') || model === 'deepseek-flash'))
     payload.thinking = { type: 'disabled' }
-  for (let trial = 0; trial < 2; trial++) {
+  async function ask(options) {
+    if (signal?.aborted) throw Error('已停止规划')
     let res
     try {
       res = await request(
@@ -51,9 +55,12 @@ export async function generate(
         {
           method: 'POST',
           headers: { Authorization: 'Bearer ' + key, 'Content-Type': 'application/json' },
-          body: JSON.stringify(payload),
+          body: JSON.stringify({ ...payload, ...options }),
           redirect: 'error',
-          signal: AbortSignal.timeout(precision ? 90000 : 45000)
+          signal: AbortSignal.any([
+            AbortSignal.timeout(precision ? 90000 : 45000),
+            ...(signal ? [signal] : [])
+          ])
         }
       )
     } catch {
@@ -70,9 +77,14 @@ export async function generate(
           429: '调用频率或额度受限'
         }[res.status] || '模型服务暂不可用'
       )
-    let raw = ''
+    const body = await res.json().catch(() => null)
+    const raw = body?.choices?.[0]?.message?.content
+    return typeof raw === 'string' ? raw : ''
+  }
+  if (ds && arm && review === true) return refine({ model, text, density }, ask, progress)
+  for (let trial = 0; trial < 2; trial++) {
+    const raw = await ask()
     try {
-      raw = (await res.json()).choices[0].message.content
       const parsed = JSON.parse(
         raw
           .trim()

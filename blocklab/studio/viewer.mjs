@@ -76,10 +76,12 @@ export function workcell(host) {
     box(0.92, 0.014, 0.063, teal, dock.x, 0.07, dock.z + s * 1.62)
     box(0.063, 0.014, 0.92, teal, dock.x + s * 1.62, 0.07, dock.z)
   }
-  cyl(0.94, 0.22, ink, 0, 0.11, base.z)
-  cyl(0.79, 0.19, steel, 0, 0.27, base.z)
-  cyl(0.71, 0.54, white, 0, 0.59, base.z)
-  cyl(0.73, 0.083, teal, 0, 0.74, base.z)
+  const pedestal = [
+    cyl(0.94, 0.22, ink, 0, 0.11, base.z),
+    cyl(0.79, 0.19, steel, 0, 0.27, base.z),
+    cyl(0.71, 0.54, white, 0, 0.59, base.z),
+    cyl(0.73, 0.083, teal, 0, 0.74, base.z)
+  ]
   const joints = [0.46, 0.42, 0.265].map((r) => {
     const group = new T.Group()
     scene.add(group)
@@ -117,8 +119,8 @@ export function workcell(host) {
 
   // Keep the arm visible during every placement and in the workbench overview.
   function inspection(finished) {
-    const showArm = !(finished && model?.comparison && (view === 1 || view === 2))
-    for (const piece of [...links, ...joints, hand]) piece.visible = showArm
+    const showArm = !(finished && (model?.comparison || model?.reviewed) && (view === 1 || view === 2))
+    for (const piece of [...pedestal, ...links, ...joints, hand]) piece.visible = showArm
   }
   function arm(pos, closed = 0, width = 0.78, height = 0.68, q = new T.Quaternion()) {
     const gap = 0.15 * (1 - closed)

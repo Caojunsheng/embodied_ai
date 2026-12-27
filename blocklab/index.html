@@ -395,6 +395,44 @@
         margin-top: 11px;
         padding: 10px;
       }
+      #reviewPanel {
+        border: 1px solid #c7e4df;
+        background: #f5fbf9;
+        padding: 13px;
+        border-radius: 12px;
+        margin: 12px 0;
+      }
+      #reviewPanel[data-caution] {
+        background: #fffaf0;
+        border-color: #edd9af;
+      }
+      #reviewPanel h2 {
+        font-size: 14px;
+      }
+      #reviewPanel strong {
+        font-size: 19px;
+        color: var(--teal);
+      }
+      #reviewPanel p {
+        margin: 5px 0;
+        overflow-wrap: anywhere;
+      }
+      #reviewPanel details {
+        margin-top: 7px;
+      }
+      #reviewPanel summary {
+        cursor: pointer;
+        color: var(--teal);
+      }
+      #reviewPanel button {
+        font-size: 12px;
+        padding: 5px 8px;
+      }
+      #liveStage {
+        font-size: 13px;
+        margin: 12px 0;
+        color: var(--teal);
+      }
       #feedback {
         color: #a33917;
         background: #fff2e9;
@@ -741,12 +779,28 @@
       <section id="templePanel" hidden>
         <div class="between">
           <h2>天坛祈年殿 · 图纸对比</h2>
-          <small>各 95 条指令</small>
+          <small>同一工作台</small>
         </div>
-        <div id="templeSwitch" class="segment"><button>DeepSeek</button><button>Codex</button></div>
+        <div id="templeSwitch" class="segment">
+          <button>旧版 DS</button><button>Codex</button><button>精修 DS</button>
+        </div>
         <p id="compareNote"></p>
-        <p>切换图纸可保持视角。点“重放”看机械臂逐件搭建。两版均已保存，切换不计费。</p>
+        <p>切换图纸可保持视角。点“重放”看机械臂逐件搭建。三版均已保存，切换不计费。</p>
       </section>
+      <div id="reviewPanel" hidden aria-live="polite">
+        <div class="between">
+          <h2 id="reviewTitle"></h2>
+          <strong id="grade"></strong>
+        </div>
+        <p id="reviewText"></p>
+        <div class="between">
+          <button id="look">看成品</button><button id="rebuild">机械臂重放</button>
+        </div>
+        <details id="reviewDetails">
+          <summary>查看评估依据与改稿记录</summary>
+          <div id="reviewBody"></div>
+        </details>
+      </div>
       <section>
         <div class="between">
           <h2>描述你的造型</h2>
@@ -779,6 +833,7 @@
           </div>
         </div>
         <button id="go" class="accent">开始搭建</button>
+        <p id="liveStage" hidden role="status"></p>
         <p id="feedback" role="alert" hidden></p>
         <details id="more">
           <summary>方案工具与手动导入</summary>

@@ -1,5 +1,6 @@
 import * as T from 'three'
 import { prayerHall } from './temple/hall.mjs'
+import saved from './refine/examples.json' with { type: 'json' }
 import templeDS from './temple/deepseek.json' with { type: 'json' }
 import * as C from '/physics'
 import { examples, names, plan, local } from './plan.mjs'
@@ -271,7 +272,13 @@ bind('views', selectView)
 $('plus').onclick = () => cell.zoom(0.8)
 $('minus').onclick = () => cell.zoom(1.25)
 function updateHeading(name, detail, description) {
+  showReview(model?.reviewed)
   $('templePanel').hidden = !model?.comparison
+  if (!model?.bridgeExample && new URL(location.href).searchParams.has('reviewed')) {
+    const url = new URL(location.href)
+    url.searchParams.delete('reviewed')
+    history.replaceState(null, '', url)
+  }
   if (!model?.comparison && new URL(location.href).searchParams.has('temple')) {
     const url = new URL(location.href)
     url.searchParams.delete('temple')
@@ -357,7 +364,7 @@ function quick(k, play = true) {
   )
 }
 buttons('quick', Object.keys(samples), (k) => quick(k))
-const templeKeys = ['deepseek', 'codex']
+const templeKeys = ['deepseek', 'codex', 'refined']
 function compareTemple(key, play = false, first = false) {
   const n = templeKeys.indexOf(key)
   if (n < 0) return
@@ -365,16 +372,19 @@ function compareTemple(key, play = false, first = false) {
     density = 3
     active('density', 2)
   }
-  const spec = n === 0 ? structuredClone(templeDS) : prayerHall()
+  const spec = n === 0 ? structuredClone(templeDS) : n === 1 ? prayerHall() : saved.hall.design
   const job = assemble(spec, density)
   job.comparison = key
-  const author = n === 0 ? 'DeepSeek' : 'Codex'
-  load(spec, author + ' · 天坛对比 · 95 条指令', play, '', job)
+  const author = ['DeepSeek', 'Codex', 'DeepSeek 精修'][n]
+  if (n === 2) job.reviewed = saved.hall
+  load(spec, author + ' · 天坛对比 · 已保存', play, '', job)
   $('title').textContent = '祈年殿 · ' + author
   $('compareNote').textContent =
     n === 0
       ? 'deepseek-flash 对“搭建一个北京天坛”的重新生成结果。观察台基和金色檐口的轮廓。'
-      : 'Codex 编写的参数化图纸。观察三层圆台、蓝瓦檐口和沿墙排列的窗格。'
+      : n === 1
+        ? 'Codex 编写的参数化图纸。观察三层圆台、蓝瓦檐口和沿墙排列的窗格。'
+        : 'DeepSeek 使用参数化组件，按样例比例规划，经三视图检查后选优。'
   active('templeSwitch', n)
   const url = new URL(location.href)
   url.searchParams.set('temple', key)
@@ -384,10 +394,34 @@ const entry = document.createElement('button')
 entry.id = 'templeEntry'
 entry.textContent = '天坛对比'
 entry.onclick = () => {
-  compareTemple('codex', false, true)
+  compareTemple('refined', false, true)
   document.querySelector('aside').scrollTop = 0
 }
 $('quick').append(entry)
+function bridgeExample(play = false, first = false) {
+  if (first) {
+    density = 3
+    active('density', 2)
+  }
+  const data = saved.bridge,
+    job = assemble(data.design, density)
+  job.bridgeExample = true
+  job.reviewed = data
+  load(data.design, 'DeepSeek 精修 · 已保存', play, '', job)
+  if (!play) selectView(1)
+  const url = new URL(location.href)
+  url.searchParams.set('reviewed', 'bridge')
+  history.replaceState(null, '', url)
+}
+const bridge = document.createElement('button')
+bridge.textContent = '悬索桥 · 精修'
+bridge.id = 'bridgeReview'
+bridge.style.gridColumn = '1/-1'
+bridge.onclick = () => {
+  bridgeExample(false, true)
+  document.querySelector('aside').scrollTop = 0
+}
+$('quick').append(bridge)
 bind('templeSwitch', (i) => compareTemple(templeKeys[i]))
 buttons('choices', Object.keys(examples), (k) => choose(k, true))
 buttons('palette', names, (k) => {
@@ -410,11 +444,16 @@ bind('density', (i) => {
   try {
     if (
       model &&
-      (model.comparison || !promptBox.value.trim() || lastQuery?.text === promptBox.value.trim()) &&
+      (model.comparison ||
+        model.reviewed ||
+        !promptBox.value.trim() ||
+        lastQuery?.text === promptBox.value.trim()) &&
       !working
     ) {
       const preview = index === model.parts.length
       if (model.comparison) compareTemple(model.comparison, !preview)
+      else if (model.bridgeExample) bridgeExample(!preview)
+      else if (model.reviewed) loadReviewed(model.reviewed, !preview)
       else if (Object.hasOwn(samples, selected)) quick(selected, !preview)
       else load(design, source, !preview)
     }
@@ -584,7 +623,9 @@ function ready() {
     : cached
       ? '按已有图纸重新搭建'
       : remote
-        ? (engine.value === 'deepseek' ? 'DeepSeek' : 'GPT') + ' 规划并搭建'
+        ? engine.value === 'deepseek'
+          ? 'DeepSeek 精修并预览'
+          : 'GPT 规划并搭建'
         : text
           ? '按本地规则搭建'
           : model
@@ -594,8 +635,10 @@ function ready() {
     engine.value === 'local'
       ? '输入本地作品名、逐层描述或 JSON。任意新造型可选 DeepSeek。'
       : text
-        ? '仅发送造型和积木规则，按 API 用量计费。校验失败最多重试一次。'
-        : '输入新造型后自动规划。留空时重放当前作品，不调用 API。'
+        ? engine.value === 'deepseek'
+          ? '自动检查三视图并返修，按 API 用量计费。完成后可重放机械臂搭建。'
+          : '发送造型和积木规则，按 API 用量计费。'
+        : '输入造型后自动规划。留空可重放当前作品。'
 }
 async function checkNetwork() {
   const id = ++checking
@@ -710,7 +753,99 @@ $('route').onclick = () => {
 $('download').onclick = () => {
   if (model) save(glb(model), model.name + '.glb', 'model/gltf-binary')
 }
+function showReview(data) {
+  const report = data?.report
+  $('reviewPanel').hidden = !report
+  if (!report) return
+  const r = report.rounds.find((item) => item.round === report.selected)
+  const stale = r.density !== density
+  $('reviewPanel').toggleAttribute('data-caution', !report.passed || stale)
+  $('reviewTitle').textContent = stale
+    ? '原精度的检测记录'
+    : report.passed
+      ? '三视图检查通过'
+      : '三视图检查 · 待复核'
+  $('grade').textContent = r.score + ' / 100'
+  const status = r.comparison
+    ? '与 Codex 样例的正面、侧面、俯视轮廓重合度分别为 ' + r.comparison.outline.join('%、') + '%。'
+    : '按本次分层目标检查，未使用参考模型。'
+  $('reviewText').textContent =
+    (stale ? '已改变拆分精度。评分对应原图纸的 ' + fmt(r.count) + ' 件。' : '') +
+    status +
+    (r.issues.length ? r.issues.slice(0, 2).join('。') + '。' : '') +
+    report.notice
+  $('reviewDetails').open = false
+  const body = $('reviewBody')
+  body.replaceChildren()
+  function line(text) {
+    const p = document.createElement('p')
+    p.textContent = text
+    body.append(p)
+  }
+  const m = r.measures
+  line('几何估分，不能验证审美、语义完整性或真实承重。')
+  line(
+    '比例 ' +
+      m.aspect +
+      ' · 轮廓 ' +
+      m.shape +
+      ' · 分层 ' +
+      m.features +
+      ' · 细节 ' +
+      m.detail +
+      ' · 连接 ' +
+      m.connected
+  )
+  if (r.comparison) line('三个视角的表面颜色相似度 ' + r.comparison.paint.join('%、') + '%')
+  line('三面可见 ' + fmt(r.visible) + ' 件，疑似未连接 ' + fmt(r.detached) + ' 件。')
+  if (r.fixes?.length) line('自动校正 · ' + r.fixes.join('、'))
+  line('设计目标 · ' + report.target.notes)
+  for (const item of report.rounds)
+    line(
+      '第 ' +
+        item.round +
+        ' 稿 · ' +
+        (item.score == null ? '不可装配' : item.score + ' 分') +
+        (item.round === report.selected ? ' · 已选用' : '') +
+        '　' +
+        (item.issues.join('。') || '未检测到明显问题')
+    )
+  line(data.model + ' · ' + data.attempts + ' 次模型请求')
+}
+$('look').onclick = () => $('finish').click()
+$('rebuild').onclick = () => start(0)
+async function readPlan(r, progress) {
+  if (!r.ok) throw Error(r.status >= 500 ? '规划服务超时，请稍后再试' : (await r.text()).slice(0, 140))
+  if (!r.headers.get('content-type')?.includes('ndjson')) return r.json()
+  const reader = r.body.pipeThrough(new TextDecoderStream()).getReader()
+  let pending = ''
+  for (;;) {
+    const { value, done } = await reader.read()
+    if (done) throw Error('规划传输中断，已保留当前作品')
+    const lines = (pending + value).split('\n')
+    pending = lines.pop()
+    for (const line of lines) {
+      if (!line) continue
+      const event = JSON.parse(line)
+      if (event.error) throw Error(event.error)
+      if (event.stage) progress(event.stage)
+      if (event.result) return event.result
+    }
+  }
+}
+
+function loadReviewed(data, play) {
+  const job = assemble(data.design, density)
+  job.reviewed = data
+  load(data.design, data.model + ' · 自动精修', play, '', job)
+  if (!play) selectView(1)
+}
 function result(data) {
+  if (data.report) {
+    loadReviewed(data, false)
+    document.querySelector('aside').scrollTop = 0
+    return
+  }
   const label = data.model + ' · ' + data.attempts + ' 次请求'
   if (data.design) load(data.design, label)
   else {
@@ -743,7 +878,8 @@ async function run(force = false) {
       return
     }
     if (!force && lastQuery?.provider === provider && lastQuery.text === text) {
-      result(lastQuery.data)
+      if (lastQuery.data.report) loadReviewed(lastQuery.data, true)
+      else result(lastQuery.data)
       return
     }
     const temporary = oneKey.value.trim()
@@ -754,23 +890,35 @@ async function run(force = false) {
     working = true
     ready()
     const started = performance.now()
+    const stage = $('liveStage')
+    stage.hidden = provider !== 'deepseek'
+    stage.textContent = '分析比例与辨识特征…'
     const tick = setInterval(() => {
       go.textContent = '模型正在规划 · ' + Math.floor((performance.now() - started) / 1000) + ' 秒'
     }, 1000)
     try {
       const r = await fetch('/plan', {
         method: 'POST',
-        headers: { 'Content-Type': 'application/json' },
-        body: JSON.stringify({ provider, text, temporary, arm: true, density })
+        headers: {
+          'Content-Type': 'application/json',
+          Accept: provider === 'deepseek' ? 'application/x-ndjson' : 'application/json'
+        },
+        body: JSON.stringify({
+          provider,
+          text,
+          temporary,
+          arm: true,
+          density,
+          review: provider === 'deepseek'
+        })
       })
-      const raw = await r.text()
+      const data = await readPlan(r, (s) => (stage.textContent = s + '…'))
       if (request !== version) return
-      if (!r.ok) throw Error(r.status >= 500 ? '规划服务超时，请稍后再试' : raw.slice(0, 140))
-      const data = JSON.parse(raw)
       result(data)
       lastQuery = { provider, text, data }
     } finally {
       clearInterval(tick)
+      stage.hidden = true
     }
   } catch (e) {
     message(e.message)
@@ -783,6 +931,7 @@ go.onclick = () => run()
 $('reload').onclick = () => run(true)
 const initialTemple = new URL(location.href).searchParams.get('temple')
 if (templeKeys.includes(initialTemple)) compareTemple(initialTemple, false, true)
+else if (new URL(location.href).searchParams.get('reviewed') === 'bridge') bridgeExample(false, true)
 else quick('古代城楼', false)
 $('fail').hidden = true
 engine.onchange()

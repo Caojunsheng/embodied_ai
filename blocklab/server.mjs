@@ -27,6 +27,7 @@ for (const f of ['design.mjs', 'kits.mjs', 'model.mjs', 'viewer.mjs'])
   files['/studio/' + f] = 'studio/' + f
 files['/temple/hall.mjs'] = 'temple/hall.mjs'
 files['/temple/deepseek.json'] = 'temple/deepseek.json'
+files['/refine/examples.json'] = 'refine/examples.json'
 const compressed = new Map()
 let live = 0,
   aiBusy = false
@@ -132,6 +133,28 @@ http
       if (aiBusy) throw Error('已有规划任务正在运行')
       aiBusy = true
       try {
+        if (data.review === true && req.headers.accept === 'application/x-ndjson') {
+          res.writeHead(200, {
+            'Content-Type': 'application/x-ndjson; charset=utf-8',
+            'X-Accel-Buffering': 'no'
+          })
+          const send = (event) => {
+            if (!res.destroyed) res.write(JSON.stringify(event) + '\n')
+          }
+          const controller = new AbortController()
+          res.on('close', () => controller.abort())
+          const heartbeat = setInterval(() => send({ waiting: true }), 12000)
+          try {
+            const result = await generate(data, fetch, send, controller.signal)
+            send({ result })
+          } catch (e) {
+            send({ error: e.message.slice(0, 160) })
+          } finally {
+            clearInterval(heartbeat)
+            res.end()
+          }
+          return
+        }
         return json(await generate(data))
       } finally {
         aiBusy = false

@@ -1,0 +1,150 @@
+[
+  {
+    "score": 66,
+    "measures": {
+      "aspect": 75,
+      "shape": 74,
+      "features": 91,
+      "detail": 71,
+      "connected": 88
+    },
+    "comparison": {
+      "outline": [
+        72,
+        61,
+        75
+      ],
+      "paint": [
+        57,
+        56,
+        45
+      ]
+    },
+    "issues": [
+      "高宽深比例偏离目标，请检查整体尺寸",
+      "俯视圆度或正侧面一致性不足，检查偏心和方形外框",
+      "包围盒疑似脱离底座 4 件，检查 底座台基",
+      "下檐彩画 该高度总宽约20，目标32，核对相邻层",
+      "可见细节稀少，补外露的格栅、边线、分层或构造件",
+      "对照样例檐口高度、收分或台基边缘有偏差",
+      "参照样例的蓝瓦和檐间配色分布需要核对"
+    ],
+    "bands": [
+      {
+        "name": "汉白玉台基",
+        "width": 88,
+        "color": 96
+      },
+      {
+        "name": "朱红门窗",
+        "width": 48.9,
+        "color": 92
+      },
+      {
+        "name": "下檐",
+        "width": 50.8,
+        "color": 53
+      },
+      {
+        "name": "下檐彩画",
+        "width": 19.6,
+        "color": 74
+      },
+      {
+        "name": "中檐",
+        "width": 37.2,
+        "color": 17
+      },
+      {
+        "name": "中檐彩画",
+        "width": 30.3,
+        "color": 60
+      },
+      {
+        "name": "上檐",
+        "width": 23.5,
+        "color": 38
+      },
+      {
+        "name": "金顶",
+        "width": 2.9,
+        "color": 100
+      }
+    ],
+    "visible": 730,
+    "detached": 4,
+    "hidden": [],
+    "count": 1273,
+    "density": 3
+  },
+  {
+    "score": 99,
+    "measures": {
+      "aspect": 99,
+      "shape": 95,
+      "features": 96,
+      "detail": 100,
+      "connected": 100
+    },
+    "comparison": {
+      "outline": [
+        100,
+        100,
+        100
+      ],
+      "paint": [
+        100,
+        100,
+        100
+      ]
+    },
+    "issues": [],
+    "bands": [
+      {
+        "name": "汉白玉台基",
+        "width": 88,
+        "color": 100
+      },
+      {
+        "name": "朱红门窗",
+        "width": 38.1,
+        "color": 68
+      },
+      {
+        "name": "下檐",
+        "width": 52.8,
+        "color": 100
+      },
+      {
+        "name": "下檐彩画",
+        "width": 33.2,
+        "color": 92
+      },
+      {
+        "name": "中檐",
+        "width": 44,
+        "color": 100
+      },
+      {
+        "name": "中檐彩画",
+        "width": 26.4,
+        "color": 77
+      },
+      {
+        "name": "上檐",
+        "width": 26.4,
+        "color": 100
+      },
+      {
+        "name": "金顶",
+        "width": 2.9,
+        "color": 100
+      }
+    ],
+    "visible": 3951,
+    "detached": 0,
+    "hidden": [],
+    "count": 5674,
+    "density": 3
+  }
+]

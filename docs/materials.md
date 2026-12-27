@@ -10,6 +10,8 @@
 
 ## 积木实验室
 
+- [自动精修实验](../blocklab/refine/README.md) · [天坛三版对比](../blocklab/refine/comparison.png) · [悬索桥成品](../blocklab/refine/bridge.png)
+
 - [天坛对比实验](../blocklab/temple/README.md) · [成品对照](../blocklab/temple/comparison.png) · [DeepSeek 图纸](../blocklab/temple/deepseek-plan.json) · [Codex 图纸](../blocklab/temple/codex-plan.json) · [逐件装配测试](../blocklab/temple/test_compare.py)
 - [机械臂工作台](../blocklab/README.md) · [装配回放](../blocklab/evidence/arm-windmill.mp4) · [风车原始图纸](../blocklab/windmill.json) · [动作表](../blocklab/evidence/motions.json) · [GLB](../blocklab/evidence/arm-windmill.glb)
 - [城楼搭建](../blocklab/evidence/arm-castle.png) · [手机界面](../blocklab/evidence/arm-mobile.png) · [装配编译器](../blocklab/assembly.mjs) · [执行器](../blocklab/studio/viewer.mjs) · [路径测试](../blocklab/test_arm.mjs)

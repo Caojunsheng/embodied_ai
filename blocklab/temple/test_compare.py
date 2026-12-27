@@ -73,7 +73,7 @@ with sync_playwright() as pw:
  t.locator('#quick button').first.click()
  assert not t.is_visible('#templePanel')
  t.click('#templeEntry')
- expect(t.locator('#meta')).to_contain_text('5,674')
+ expect(t.locator('#meta')).to_contain_text('7,306')
  t.set_viewport_size({'width':390,'height':844})
  t.wait_for_timeout(300)
  assert t.evaluate('document.body.scrollWidth<=innerWidth')
