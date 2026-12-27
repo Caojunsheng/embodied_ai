@@ -274,7 +274,7 @@ $('minus').onclick = () => cell.zoom(1.25)
 function updateHeading(name, detail, description) {
   showReview(model?.reviewed)
   $('templePanel').hidden = !model?.comparison
-  if (!model?.bridgeExample && new URL(location.href).searchParams.has('reviewed')) {
+  if (!model?.savedExample && new URL(location.href).searchParams.has('reviewed')) {
     const url = new URL(location.href)
     url.searchParams.delete('reviewed')
     history.replaceState(null, '', url)
@@ -398,27 +398,33 @@ entry.onclick = () => {
   document.querySelector('aside').scrollTop = 0
 }
 $('quick').append(entry)
-function bridgeExample(play = false, first = false) {
+function savedExample(play = false, first = false, key = 'bridge') {
   if (first) {
     density = 3
     active('density', 2)
   }
-  const data = saved.bridge,
+  const data = saved[key],
     job = assemble(data.design, density)
-  job.bridgeExample = true
+  job.savedExample = key
   job.reviewed = data
   load(data.design, 'DeepSeek 精修 · 已保存', play, '', job)
   if (!play) selectView(1)
   const url = new URL(location.href)
-  url.searchParams.set('reviewed', 'bridge')
+  url.searchParams.set('reviewed', key)
   history.replaceState(null, '', url)
 }
 const bridge = document.createElement('button')
 bridge.textContent = '悬索桥 · 精修'
 bridge.id = 'bridgeReview'
-bridge.style.gridColumn = '1/-1'
+const pearlButton = document.createElement('button')
+pearlButton.textContent = '东方明珠 · 精修'
+pearlButton.onclick = () => {
+  savedExample(false, true, 'pearl')
+  document.querySelector('aside').scrollTop = 0
+}
+$('quick').append(pearlButton)
 bridge.onclick = () => {
-  bridgeExample(false, true)
+  savedExample(false, true)
   document.querySelector('aside').scrollTop = 0
 }
 $('quick').append(bridge)
@@ -452,7 +458,7 @@ bind('density', (i) => {
     ) {
       const preview = index === model.parts.length
       if (model.comparison) compareTemple(model.comparison, !preview)
-      else if (model.bridgeExample) bridgeExample(!preview)
+      else if (model.savedExample) savedExample(!preview, false, model.savedExample)
       else if (model.reviewed) loadReviewed(model.reviewed, !preview)
       else if (Object.hasOwn(samples, selected)) quick(selected, !preview)
       else load(design, source, !preview)
@@ -768,7 +774,9 @@ function showReview(data) {
   $('grade').textContent = r.score + ' / 100'
   const status = r.comparison
     ? '与 Codex 样例的正面、侧面、俯视轮廓重合度分别为 ' + r.comparison.outline.join('%、') + '%。'
-    : '按本次分层目标检查，未使用参考模型。'
+    : data.design.name === '上海东方明珠电视塔'
+      ? '按塔身比例和分层配色检查。分数不代表实物相似度。'
+      : '按本次分层目标检查，未使用参考模型。'
   $('reviewText').textContent =
     (stale ? '已改变拆分精度。评分对应原图纸的 ' + fmt(r.count) + ' 件。' : '') +
     status +
@@ -868,6 +876,7 @@ async function run(force = false) {
     }
     if (provider === 'local') {
       if (text.startsWith('{') || text.startsWith('[')) return imported(text)
+      if (/东方明珠/.test(text)) return savedExample(true, false, 'pearl')
       if (/天坛|祈年殿/.test(text)) return compareTemple('codex', true)
       const key = sampleName(text)
       if (key) quick(key)
@@ -931,7 +940,9 @@ go.onclick = () => run()
 $('reload').onclick = () => run(true)
 const initialTemple = new URL(location.href).searchParams.get('temple')
 if (templeKeys.includes(initialTemple)) compareTemple(initialTemple, false, true)
-else if (new URL(location.href).searchParams.get('reviewed') === 'bridge') bridgeExample(false, true)
+else if (new URL(location.href).searchParams.get('reviewed') === 'pearl')
+  savedExample(false, true, 'pearl')
+else if (new URL(location.href).searchParams.get('reviewed') === 'bridge') savedExample(false, true)
 else quick('古代城楼', false)
 $('fail').hidden = true
 engine.onchange()

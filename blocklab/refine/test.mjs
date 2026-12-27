@@ -24,7 +24,7 @@ function fake(replies) {
     assert.equal(url, 'https://api.deepseek.com/chat/completions')
     assert(!init.body.includes(options.temporary))
     const messages = JSON.parse(init.body).messages
-    if (i > 1) assert.match(messages.at(-1).content, /检测|不能装配/)
+    if (i > 1) assert.match(messages.at(-1).content, /检测|不能装配|请严格按/)
     const reply = replies[i++]
     if (reply == null) return new Response('', { status: 402 })
     return Response.json({ choices: [{ message: { content: reply } }] })
@@ -32,6 +32,7 @@ function fake(replies) {
 }
 for (const [key, text] of [
   ['hall', '搭建一个北京天坛'],
+  ['pearl', '搭建东方明珠'],
   ['bridge', '搭建一座精细的金门大桥，两座橘红色主塔和悬索，深灰桥面带车道线']
 ]) {
   const replies = read(key + '-run.json'),

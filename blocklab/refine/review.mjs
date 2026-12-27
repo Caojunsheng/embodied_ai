@@ -1,3 +1,4 @@
+import { isPearl, pearl, pearlGoal, pearlPrompt } from './pearl.mjs'
 import {
   architect,
   builder,
@@ -43,6 +44,7 @@ function instruction(r, matched) {
   )
 }
 export async function review({ text, density, model }, ask, progress) {
+  const tower = isPearl(text)
   const bridge =
     /金门大桥|golden gate bridge/i.test(text) &&
     !/(单塔|三塔|四塔|不含|不要|没有|无水|无海|仅|只要|\d)/.test(text)
@@ -87,7 +89,11 @@ export async function review({ text, density, model }, ask, progress) {
         !/(单塔|三塔|四塔|不含|不要|没有|无水|无海|仅|只要)/.test(text)
       ? suspensionAdvice
       : ''
-  const history = [system(builder), user(task + advice + '\n固定验收目标：' + JSON.stringify(target))]
+  if (tower) target = pearlGoal
+  const history = [
+    system(tower ? pearlPrompt : builder),
+    user(task + advice + '\n固定验收目标：' + JSON.stringify(target))
+  ]
   // Keep at least one independent critique. Never replace the incumbent with a worse repair.
   for (let i = 0; attempts < 5; i++) {
     const context = history.slice()
@@ -108,7 +114,7 @@ export async function review({ text, density, model }, ask, progress) {
     let draft, design, job
     try {
       draft = parse(raw)
-      design = lower(draft, fixes)
+      design = lower(tower ? pearl(draft) : draft, fixes)
       job = assemble(design, density)
     } catch (e) {
       const issue = e.message.slice(0, 110)
@@ -117,9 +123,11 @@ export async function review({ text, density, model }, ask, progress) {
         '上一版不能装配：' +
         issue +
         '。所有组件第二项必须是六位十六进制颜色，参数、坐标用数字，尺寸三项。避免无关底座，检查尺寸和组件衔接；修复后仅返回完整JSON。'
+      if (tower) reason = issue + '，请严格按以下格式修正。' + pearlPrompt
       continue
     }
-    const r = { round: i + 1, fixes, ...inspect(job, target, matched) }
+    const sketches = []
+    const r = { round: i + 1, fixes, ...inspect(job, target, matched, sketches) }
     rounds.push(r)
     if (
       !best ||
@@ -127,11 +135,22 @@ export async function review({ text, density, model }, ask, progress) {
       (r.score === best.r.score &&
         (r.detached < best.r.detached || (r.detached === best.r.detached && r.visible > best.r.visible)))
     )
-      best = { design, r, raw: JSON.stringify(draft) }
+      best = { design, r, sketches, raw: JSON.stringify(draft) }
     if (rounds.filter((x) => x.score != null).length >= 2 && best.r.score >= 92 && !best.r.issues.length)
       break
+    const previous = JSON.stringify(draft)
     raw = best.raw
-    reason = instruction(best.r, matched)
+    reason =
+      (r.score < best.r.score
+        ? '上次改稿退步，已恢复较优稿。不要重复这些问题：' + r.issues.join('、') + '。'
+        : '') +
+      (i > 0 && previous === best.raw && rounds.at(-2)?.score === r.score
+        ? '请针对未解决的问题尝试不同的结构或参数，不要原样返回。'
+        : '') +
+      instruction(best.r, matched) +
+      '\n正、侧、顶轮廓（各轴归一化，#密集 +部分 .稀疏 空格空白）\n' +
+      best.sketches.join('\n---\n') +
+      (tower ? '只返回参数对象。' + pearlPrompt : '')
   }
   if (!best) throw Error('未生成可装配图纸，已保留原作品。' + rounds.at(-1).issues[0])
   const passed = best.r.score >= 92 && !best.r.issues.length

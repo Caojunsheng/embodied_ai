@@ -268,7 +268,16 @@ export function workcell(host) {
       Math.max(19, 26 / a),
       Math.max(7.6, 9 / a)
     ][v]
-    if (model?.comparison && (v === 1 || v === 2)) {
+    if (model?.name === '上海东方明珠电视塔' && v === 1) {
+      center.set(0.85, 2.12, 0.22)
+      camera.position
+        .copy(
+          V(0.19, 0.125, 1)
+            .normalize()
+            .multiplyScalar(Math.max(13.9, 5 / a))
+        )
+        .add(center)
+    } else if (model?.comparison && (v === 1 || v === 2)) {
       center.set(0.85, v === 1 ? 1.87 : 1.6, 0.22)
       const angle = v === 1 ? V(0.31, 0.32, 1) : V(0, 1, 0.0001)
       const reach = Math.max(v === 1 ? 16.55 : 21, 19 / a)

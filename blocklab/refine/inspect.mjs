@@ -118,11 +118,25 @@ function islands(parts, lo) {
 const ratio = (a, b) => Math.min(a / b, b / a)
 const mean = (a) => a.reduce((x, y) => x + y, 0) / a.length
 const refs = new Map()
-export function inspect(model, target, matched = false) {
+export function inspect(model, target, matched = false, sketches) {
   if (matched) target = hallProfile
   const { views, colors, span, lo } = project(model),
     [front, side, top] = views,
     [w, h, d] = target.size
+  if (sketches)
+    for (const view of views) {
+      const lines = []
+      for (let y = N - 9; y >= 0; y -= 9) {
+        let row = ''
+        for (let x = 0; x < N; x += 6) {
+          let n = 0
+          for (let j = 0; j < 9; j++) for (let i = 0; i < 6; i++) if (view[(y + j) * N + x + i] >= 0) n++
+          row += n > 40 ? '#' : n > 12 ? '+' : n ? '.' : ' '
+        }
+        lines.push(row)
+      }
+      sketches.push(lines.join('\n'))
+    }
   const issues = [],
     parts = model.parts
   const aspect = mean([ratio(span[1] / span[0], h / w), ratio(span[2] / span[0], d / w)])

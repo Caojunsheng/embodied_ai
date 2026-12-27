@@ -411,11 +411,18 @@ export function lower(input, fixes = []) {
   const groups = align(input, fixes).groups.map((g) => {
     ok(Array.isArray(g?.parts) && g.parts.length <= 160, '需要 parts，单组不超过160条')
     const parts = []
-    for (const cmd of g.parts)
-      component(cmd, (...p) => {
-        ok(++total <= 3200, '展开指令过多，请减少重复模块')
-        parts.push(p)
-      })
+    for (const [i, cmd] of g.parts.entries()) {
+      try {
+        if (['ring', 'grid'].includes(cmd?.[0]) && cmd.length !== 5)
+          throw Error('阵列只能有五项，最后是阵列参数，不能附加旋转或重复项')
+        component(cmd, (...p) => {
+          ok(++total <= 3200, '展开指令过多，请减少重复模块')
+          parts.push(p)
+        })
+      } catch (e) {
+        throw Error(g.name + ' 第' + (i + 1) + '条 ' + e.message)
+      }
+    }
     return { name: g.name, parts }
   })
   return JSON.parse(
