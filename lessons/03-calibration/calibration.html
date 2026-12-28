@@ -1,0 +1,47 @@
+<!doctype html><html lang="zh-CN"><meta charset="utf-8"><meta name="viewport" content="width=device-width, initial-scale=1">
+<title>第三课 · 两张坐标图</title>
+<style>
+body{margin:auto;padding:5vw;max-width:920px;background:#f3f6f6;color:#18364a;font:16px/1.7 system-ui}b{color:#08776e}h1{font-size:clamp(23px,4vw,36px);margin:8px 0}main{display:grid;grid-template-columns:repeat(auto-fit,minmax(min(100%,320px),1fr));gap:16px}section,footer{background:white;padding:16px;border-radius:16px}svg{width:100%;display:block;touch-action:none;font:14px system-ui;fill:#314d63}#camera{cursor:crosshair}footer{margin-top:16px}input{width:min(52%,340px);accent-color:#08776e;vertical-align:middle}button{background:#17374c;color:white;padding:9px 15px;border:0;border-radius:8px;cursor:pointer}output{font-weight:bold;display:block}small{color:#496275}
+</style>
+<b>03　/　平面标定实验</b><h1>相机向右，机器人往哪走？</h1>
+<p>在相机图中拖动橙色积木，观察底座图中的橙点。再调大偏差，看蓝圈指向哪里。</p>
+<main><section>相机图 · 像素<svg id="camera" viewBox="0 0 400 330"></svg><output id="uv"></output></section>
+<section>底座图 · 毫米<svg id="base" viewBox="0 0 400 330"></svg><output id="xy"></output></section></main>
+<footer><label>Y 偏差 <input type="range" min="-60" max="60" value="0" id="bias"> <span id="val"></span> mm</label>　<button id="reset">回到检验点 D</button>
+<p id="calc"></p><small>橙点为合成真值，蓝圈为程序目标。三角形是三个标定点围成的区域。固定相机、同一高度、忽略透视变化。本实验只计算坐标。</small></footer>
+<script>
+const el=id=>document.getElementById(id),cam=el('camera'),slider=el('bias')
+let u=260,v=220
+function draw(){
+ const b=Number(slider.value),X=.5*v+250,Y=.5*u-150
+ for(const bot of [false,true]){
+ const pos=(i,j,k=0)=>bot?[55+(j-50)*.87,265-(i-50+2*k)*.53]:[55+(i-50)*.96,45+(j-50)*.84]
+ const [x,y]=pos(u,v),[a,c]=pos(u,v,b)
+ let s=bot?'<path d="M55 16V265H360" stroke="#466073" fill="none"/><text x="14" y="18">↑ +Y</text><text x="330" y="306">+X →</text>':'<path d="M55 305V45H370" stroke="#466073" fill="none"/><text x="9" y="302">+v ↓</text><text x="320" y="28">+u →</text>'
+ for(let n=50;n<=350;n+=50){
+ let [l,t]=pos(n,n)
+ s+=`<path d="M${l} ${bot?21:45}V${bot?265:297} M55 ${t}H${bot?316:343}" stroke="#dce6e9"/><text x="${l}" y="${bot?288:320}" text-anchor="middle">${bot?n/2+250:n}</text><text x="45" y="${t+5}" text-anchor="end">${bot?n/2-150:n}</text>`
+ }
+ const pts=[pos(100,100),pos(300,100),pos(100,300)]
+ s+='<polygon points="'+pts.join(' ')+'" fill="#10857918" stroke="#108579" stroke-dasharray="5 4"/>'
+ pts.forEach(([h,k],i)=>s+=`<circle cx="${h}" cy="${k}" r="4" fill="#08776e"/><text x="${h+6}" y="${k-5}">${'ABC'[i]}</text>`)
+ s+=`<circle cx="${x}" cy="${y}" r="9" fill="#ed802a"/>`
+ if(bot)s+=`<path d="M${x} ${y}L${a} ${c}" stroke="#295ed2" stroke-dasharray="3 3"/><circle cx="${a}" cy="${c}" r="13" stroke="#295ed2" stroke-width="3" fill="none"/>`
+ el(bot?'base':'camera').innerHTML=s
+ }
+ el('uv').textContent=`(u, v) = (${u}, ${v})`
+ el('xy').textContent=`真值 (${X}, ${Y})　目标 (${X}, ${Y+b})`
+ el('val').textContent=b
+ el('calc').textContent=`X = 0.5 × ${v} + 250 = ${X} mm　 Y = 0.5 × ${u} − 150 = ${Y} mm。目标误差 ${Math.abs(b)} mm。${u<100||v<100||u+v>400?'当前在三角形外，属于外推，需要独立验证。':'当前在标定三角形内或边界上。'}`
+}
+function move(e){
+ const p=new DOMPoint(e.clientX,e.clientY).matrixTransform(cam.getScreenCTM().inverse())
+ const clip=n=>Math.min(350,Math.max(50,Math.round(n)))
+ u=clip((p.x-55)/.96+50);v=clip((p.y-45)/.84+50);draw()
+}
+cam.onpointerdown=e=>{cam.setPointerCapture(e.pointerId);move(e)}
+cam.onpointermove=e=>{if(cam.hasPointerCapture(e.pointerId))move(e)}
+slider.oninput=draw
+el('reset').onclick=()=>{u=260;v=220;slider.value=0;draw()}
+draw()
+</script></html>
