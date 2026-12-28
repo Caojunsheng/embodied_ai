@@ -1,0 +1,66 @@
+<!doctype html><html lang="zh-CN"><meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>搭桥视频 · 视觉实验</title>
+<style>
+body{margin:0 auto;padding:4vw;max-width:940px;font:16px/1.65 system-ui;background:#f5f4ef;color:#182f3b}
+h1{font-size:clamp(23px,4vw,34px);line-height:1.3}b,output{color:#006755;font-weight:700}
+main{display:grid;grid-template-columns:repeat(auto-fit,minmax(min(100%,330px),1fr));gap:16px}
+figure{margin:0}figcaption{margin:10px 0}img{display:block;width:100%;border-radius:10px}
+button{padding:9px 14px;background:white;border:1px solid #b4c3be;border-radius:8px;color:inherit;font:inherit;cursor:pointer}
+button[aria-pressed=true]{color:white;background:#006755}input{width:100%;accent-color:#006755;margin:18px 0}
+nav{display:flex;gap:6px;flex-wrap:wrap}section{background:white;padding:16px;border-radius:10px;margin-top:16px}
+small{color:#455965}p{margin:8px 0}
+</style>
+<b>机器视觉　/　MuJoCo 搭桥样片</b>
+<h1>三种颜色都在，桥搭好了吗？</h1>
+<nav id="times"></nav>
+<input aria-label="切换关键帧" type="range" min="0" max="8" value="4" id="step">
+<nav id="colors"></nav>
+<main><figure><figcaption id="caption"></figcaption><img id="photo" alt="正面投影"></figure>
+<figure><figcaption id="label"></figcaption><img id="mask" alt="二值掩膜"></figure></main>
+<section aria-live="polite"><output id="decision"></output><p id="explain"></p><small id="window"></small></section>
+<p>试着切换 4.00 秒和 5.60 秒，对比红块可见高度。再切换 6.00 秒和 6.40 秒，观察相邻采样帧的影响。</p>
+<small>共九个关键帧，帧号从 0 开始。白色表示通过颜色筛选的像素。图像与识别结果由 OpenCV 离线计算。</small>
+<script>
+const frames=FRAME_DATA;
+const get=id=>document.getElementById(id);
+const colors=['红','蓝','黄'];
+let color=0;
+function buttons(id,items,select){
+  items.forEach((text,index)=>{
+    const button=document.createElement('button');
+    button.textContent=text;
+    button.onclick=()=>{ select(index); render(); };
+    get(id).append(button);
+  });
+}
+buttons('times',frames.map(frame=>frame.time.toFixed(2)+' s'),index=>get('step').value=index);
+buttons('colors',colors.map(name=>name+'色掩膜'),index=>color=index);
+function render(){
+  const index=Number(get('step').value);
+  const frame=frames[index];
+  const region=frame.candidates[color];
+  for(const [id,active] of [['times',index],['colors',color]]){
+    Array.from(get(id).children).forEach((button,i)=>button.setAttribute('aria-pressed',i===active));
+  }
+  get('photo').src='data:image/jpeg;base64,'+frame.image;
+  get('mask').src='data:image/png;base64,'+region.mask;
+  get('caption').textContent='原画面 · '+frame.time.toFixed(2)+' 秒';
+  get('label').textContent=colors[color]+'色最大轮廓 · 外接框 '+region.box[2]+' × '+region.box[3]+' 像素';
+  get('decision').textContent=frame.result?'桥形通过 · 蓝左红右 · '+frame.result.span+' mm':frame.window.length?'暂缓提交目标':'等待更多帧';
+  get('explain').textContent=[
+    '三种颜色已出现，横梁还在桌面上。',
+    '红块正在移动，两个支撑高度差很大。',
+    '红块与黄梁在投影中重叠，红色区域看起来变扁。',
+    '蓝块升起。只看这一帧，无法确定它最终会落在哪里。',
+    '两块支撑只露出上部。红、蓝外接框都太扁，未通过形状检查。',
+    '黄梁上升，红块重新露出。黄梁与支撑间仍有明显空隙。',
+    '梁已靠近支撑，但前两次采样还没有提供一致的桥形。',
+    '末帧与至少一个较早样本一致。二维规则允许一定间隙，实际接触还需验证。',
+    '用 150 mm 黄梁作参照，得到两个支撑的中心间距。'
+  ][index];
+  get('window').textContent=frame.window.length?'本次识别使用帧号 '+frame.window.join('、'):'起始画面只展示颜色候选。';
+}
+get('step').oninput=render;
+render();
+</script></html>
