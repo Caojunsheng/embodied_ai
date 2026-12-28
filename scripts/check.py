@@ -26,6 +26,7 @@ for i, folder in enumerate(lessons, 1):
         print('Final position errors (mm)', [v['error_mm'] for v in rows])
     elif i == 2:
         subprocess.run([sys.executable, folder / 'demo.py'], check=True)
+        subprocess.run([sys.executable, folder / 'gate.py'], check=True)
         result = subprocess.check_output([sys.executable, folder / 'experiment.py'])
         (out / 'lesson02.json').write_bytes(result)
         print('Steps per device test', [r['steps'] for r in json.loads(result)])
