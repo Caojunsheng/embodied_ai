@@ -2,6 +2,8 @@
 
 自学讲义 · [上一课](../03-calibration/README.md) · [首页](../../README.md) · [下一课](../05-motion/README.md)
 
+[六题讲评与实验 · 同色积木、拱门抓空和场景数据](review.md)
+
 **目标**　把视频变成可供规划器使用的参数，并识别证据不足的情况。
 
 [下载离线互动实验](viewer.html) · [搭桥样片](../../embodied/sample.mp4) · [识别并执行的代码](replay.py)
